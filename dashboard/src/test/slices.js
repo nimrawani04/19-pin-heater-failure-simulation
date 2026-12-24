@@ -49,8 +49,8 @@
   const circle=(P,x,y,z,r)=>Array.from({length:22},(_,i)=>P(x+r*cos(i*PI/11),y+r*sin(i*PI/11),z));
 
   // One slice as a solid. detail draws the channels, apart moves them away from the centre.
-  function slab(P,o,k,height,{detail,apart=0,interactive=false,width=.7}){
-    const {frame,range,azimuth,elevation,picked,wires}=o,s=sin(elevation),up=s>=0,out=[];
+  function slab(P,o,k,height,{detail,apart=0,interactive=false,label=0,width=.7}){
+    const {frame,range,azimuth,elevation,picked}=o,s=sin(elevation),up=s>=0,out=[];
     const face=up?height:0;
     const spread=1+apart*.55;
     const T=(c,n)=>Engine.liquid(frame,c,n);
@@ -107,13 +107,13 @@
         html+=shape([left,right,[right[0],right[1]+drop],[left[0],left[1]+drop]],"url(#stage-steel)",width);
       }
       html+=shape(circle(P,x,y,face+(up?lift:-lift),R),tint(wall,range),on?2.6:width*1.4,off?'stroke-dasharray="3 2"':"");
-      if(interactive && abs(s)>.6){
+      if(label && abs(s)>.6){
         const [tx,ty]=P(x,y,face+(up?lift:-lift));
-        html+=text(tx,ty+6,id,"middle",17,'stroke="white" stroke-width="3" paint-order="stroke" pointer-events="none"');
+        html+=text(tx,ty+6,id,"middle",17,'stroke="white" stroke-width="3" paint-order="stroke" pointer-events="none" opacity="'+n1(label)+'"');
       }
-      if(wires && interactive){
+      if(label){
         const w=wireAngle(k);
-        html+=shape(circle(P,x+(R+.9)*cos(w),y+(R+.9)*sin(w),face,.875),"#cacbd0",.8,'pointer-events="none"');
+        html+=shape(circle(P,x+(R+.9)*cos(w),y+(R+.9)*sin(w),face,.875),"#cacbd0",.8,'pointer-events="none" opacity="'+n1(label)+'"');
       }
       return html+(interactive?"</g>":"");
     }
@@ -127,9 +127,9 @@
 
   // open: the chosen slice leaves the stack. focus: it fills the plate.
   function stack(o){
-    const {slice,focus=0,open=1,exploded,annotated,frame,range}=o,view=camera(o),s=sin(o.elevation),c=cos(o.elevation),out=[];
+    const {slice,focus=0,open=1,near=0,plate=9.8,exploded,annotated,frame,range}=o,view=camera(o),s=sin(o.elevation),c=cos(o.elevation),out=[];
     const column=mix(1,0,clamp(focus*1.7));
-    const scale=exploded?2.3:2.9,height=exploded?9:29,gap=exploded?33:5;
+    const scale=mix(exploded?2.3:2.9,plate,near),height=exploded?9:29,gap=exploded?33:5;
     const total=N*height+(N-1)*gap,rise=1;
     if(column>0){
       const cx=mix(300,166,open),cy=262;
@@ -155,14 +155,14 @@
       out.push("</g>");
     }
     if(open>.02){
-      const from=view(166,262,scale,rise)(0,0,slice*(height+gap)-total/2);
-      const full=exploded && focus===1?7.6:10.9;
+      const from=view(mix(300,166,open),262,scale,rise)(0,0,slice*(height+gap)-total/2+height/2);
+      const full=mix(exploded && focus===1?7.6:10.9,plate,focus*near);
       const size=mix(mix(scale,5.7,open),full,focus);
       const cx=mix(mix(from[0],438,open),300,focus),cy=mix(mix(from[1],262,open),263,focus);
-      const thick=mix(30,exploded?38:58,focus);
+      const thick=mix(mix(height,30,open),exploded?38:58,focus);
       const base=view(cx,cy,size,1),P=(x,y,h)=>base(x,y,h-thick/2);
-      if(column>.3)out.push(`<path d="M${n1(from[0]+60)} ${n1(from[1])}L${n1(cx-size*CORNER)} ${n1(cy)}" stroke="#95959b" stroke-dasharray="5 5" fill="none"/>`);
-      out.push(`<g ${focus?"":`data-open-slice="true"`}>`,slab(P,{...o,wires:focus>.6},slice,thick,{detail:true,apart:exploded && focus===1?1:0,interactive:focus===1,width:mix(.6,1,focus)}),"</g>");
+      if(column>.3 && cx-size*CORNER>from[0]+60)out.push(`<path d="M${n1(from[0]+60)} ${n1(from[1])}L${n1(cx-size*CORNER)} ${n1(cy)}" stroke="#95959b" stroke-dasharray="5 5" fill="none"/>`);
+      out.push(`<g ${focus?"":`data-open-slice="true"`}>`,slab(P,o,slice,thick,{detail:true,label:clamp((focus-.7)/.3),apart:exploded && focus===1?1:0,interactive:focus===1,width:mix(.6,1,focus)}),"</g>");
       if(o.sideways && focus===1 && !exploded)out.push(sideways(P,slice,thick,s));
       if(annotated && focus<.5)out.push(text(cx,cy+size*APOTHEM*max(.35,abs(s))+thick/2*c+34,`Slice ${slice+1} · ${slice*50}–${slice*50+50} mm`,"middle",15));
     }

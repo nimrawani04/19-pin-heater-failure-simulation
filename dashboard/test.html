@@ -167,28 +167,30 @@
             <option value="power">Power</option>
           </select>
           <select id="plot-range" aria-label="Time range"><option value="early">First 5 min</option><option value="all">Whole run</option></select>
-          <div class="downloads"><button id="svg-save" aria-label="Download plot as SVG">SVG</button></div>
+          <div class="downloads"><button id="svg-save" aria-label="Download plot as SVG"><svg><use href="#save"/></svg><span>SVG</span></button></div>
         </div>
         <div class="pending" role="status" hidden>Inputs changed. Run to update.</div>
         <div class="plot-area" id="plot-area"><svg id="chart-svg" role="img" aria-label="Calculated history"></svg><div class="plot-legend" id="legend"></div></div>
       </section>
       </div>
       <section id="data" class="page" role="tabpanel" aria-labelledby="data-tab" hidden>
-        <div class="bar"><h2>Run data</h2><button id="csv"><svg><use href="#save"/></svg><span>CSV</span></button></div>
-        <div class="table-tabs" id="tables" role="group" aria-label="Data section">
-          <button data-table="loop" aria-pressed="true">Loop</button><button data-table="pins" aria-pressed="false">Pins</button>
-          <button data-table="channels" aria-pressed="false">Channels</button><button data-table="settings" aria-pressed="false">Settings</button>
+        <div class="bar">
+          <div class="table-tabs" id="tables" role="group" aria-label="Data section">
+            <button data-table="loop" aria-pressed="true">Loop</button><button data-table="pins" aria-pressed="false">Pins</button>
+            <button data-table="channels" aria-pressed="false">Channels</button><button data-table="settings" aria-pressed="false">Settings</button>
+          </div>
+          <button id="csv"><svg><use href="#save"/></svg><span>CSV</span></button>
         </div>
         <div class="status" id="table-note"></div>
         <div class="readings" id="readings" tabindex="0" role="region" aria-label="Run readings"></div>
       </section>
       <section id="studies" class="page" role="tabpanel" aria-labelledby="studies-tab" hidden>
-        <div class="bar"><h2>Studies</h2><select id="study" aria-label="Study"></select><button id="study-csv"><svg><use href="#save"/></svg><span>CSV</span></button></div>
+        <div class="bar"><select id="study" aria-label="Study"></select><button id="study-csv"><svg><use href="#save"/></svg><span>CSV</span></button></div>
         <div class="plot-area"><svg id="study-svg" role="img" aria-label="Study result"></svg><div class="plot-legend" id="study-legend"></div></div>
         <div class="readings" id="study-table" tabindex="0" role="region" aria-label="Study table"></div>
       </section>
       <section id="accuracy" class="page" role="tabpanel" aria-labelledby="accuracy-tab" hidden>
-        <div class="bar"><h2>Accuracy</h2>
+        <div class="bar">
           <select id="test" aria-label="Test"><option value="ADP10">ADP10, 19 pins</option><option value="ADP06">ADP06, 7 pins</option><option value="ADP07">ADP07, 9 pins, blind</option></select>
           <select id="state" aria-label="State"><option value="on">Gas on</option><option value="peak">Peak</option><option value="off">Gas off</option></select></div>
         <div class="plot-area"><svg id="accuracy-svg" role="img" aria-label="Model against measurement"></svg><div class="plot-legend" id="accuracy-legend"></div></div>

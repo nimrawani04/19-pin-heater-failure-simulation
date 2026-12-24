@@ -3,6 +3,7 @@
 #figure .zoom-rail #zoom { height:200px }
 #figure .zoom-rail button { width:58px }
 #figure .drawing { --rail:76px }
+.zoom-copy { z-index:0 }
 #bundle-svg :is([data-slice],[data-open-slice],[data-channel],[data-cell]) { cursor:pointer }
 #bundle-svg :is([data-slice],[data-open-slice]):hover path { stroke-width:1.4 }
 #bundle-svg :is([data-channel]):hover { stroke-width:2.2 }
@@ -18,11 +19,14 @@
 .plot-legend span { display:flex; align-items:center; gap:6px; background:white; padding:1px 3px }
 .plot-legend b { white-space:nowrap }
 .plot-legend svg { position:static; width:24px; height:12px }
-.table-tabs { display:flex; gap:clamp(12px,2vw,32px); border-bottom:1px solid var(--faint); margin-top:12px }
-#table-note { padding:8px 0 }
-.readings { flex:1 0 115px; height:0; min-height:110px; position:relative; overflow:auto; scrollbar-color:#a4a5aa #f6f6f7 }
-.readings table { height:auto; white-space:nowrap; border-spacing:0; border-collapse:separate; font-size:14px; min-width:100% }
-.readings :is(th,td) { padding:8px 10px; border-bottom:1px solid #e7e7e9; background:white; text-align:right }
+#workspace .table-tabs { display:flex; gap:clamp(12px,2vw,32px); border:0; margin:0 }
+#workspace :is(#csv,#study-csv) { margin-left:auto }
+#workspace #run-folder select { appearance:none; padding-right:30px; background:white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2318181a' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 9px center/14px; text-overflow:ellipsis }
+#figure .lens #fit { font-size:12px }
+#table-note { padding:0 0 8px }
+.readings { display:block; padding:0; flex:1 0 115px; height:0; min-height:110px; position:relative; overflow:auto; scrollbar-color:#a4a5aa #f6f6f7 }
+.readings table { height:auto; margin:0; white-space:nowrap; border-spacing:0; border-collapse:separate; font-size:14px; min-width:100% }
+.readings :is(th,td) { padding:8px; border-bottom:1px solid #e7e7e9; background:white; text-align:right }
 .readings :is(th,td):first-child { text-align:left; position:sticky; left:0; border-right:1px solid var(--faint) }
 .readings th { position:sticky; top:0; background:#f3f3f4; z-index:1; font-weight:600 }
 .readings th:first-child { z-index:2 }

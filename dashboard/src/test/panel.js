@@ -154,8 +154,12 @@
   });
 
   // Tables
-  const cell=v=>typeof v==="number" ? Number.isInteger(v) ? v : Number(v.toFixed(2)) : v ?? "–";
-  const html=(head,rows,attr=()=>"")=>`<table><thead><tr>${head.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map((r,i)=>`<tr ${attr(i)}>${r.map(v=>`<td>${cell(v)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+  // One number of decimals per column, so digits line up.
+  const html=(head,rows,attr=()=>"")=>{
+    const places=head.map((h,c)=>rows.every(r=>typeof r[c]!=="number" || Number.isInteger(r[c])) ? 0 : h.includes("kg/s") ? 2 : 1);
+    const cell=(v,c)=>typeof v==="number" ? v.toFixed(places[c]) : v ?? "–";
+    return `<table><thead><tr>${head.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map((r,i)=>`<tr ${attr(i)}>${r.map((v,c)=>`<td>${cell(v,c)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+  };
   const heights=Array.from({length:N},(_,k)=>`${(k+1)*50} mm`);
   const sets={
     loop:()=>[["Time (s)","Flow (kg/s)","Inlet (°C)","Outlet (°C)","Riser (°C)","Exchanger exit (°C)","Power (kW)","Voltage (V)","Current (A)","To water (kW)","Hottest wall (°C)","Pin","Slice"],
@@ -213,9 +217,9 @@
   const S=NACIE.studies,peakOf=r=>r.peak_C===""?null:r.peak_C;
   const by=(rows,test,x,y=peakOf)=>rows.filter(test).map(r=>[x(r),y(r)]).filter(p=>p[1]!=null).sort((a,b)=>a[0]-b[0]);
   const studies={
-    sweep:["Failure sweep",()=>[{label:"Hold 30 kW",color:orange,dash:"",points:by(S.sweep,r=>r.mode==="compensated",r=>r.failed)},{label:"Fixed voltage",color:gray,dash:"7 4",points:by(S.sweep,r=>r.mode==="fixed",r=>r.failed)}],
+    sweep:["Failure sweep",()=>[{label:"Hold 30 kW",color:orange,dash:"",dots:true,points:by(S.sweep,r=>r.mode==="compensated",r=>r.failed)},{label:"Fixed voltage",color:gray,dash:"7 4",dots:true,points:by(S.sweep,r=>r.mode==="fixed",r=>r.failed)}],
       ["Failed pins","Power","Peak (°C)","At (s)","Pin","Lowest flow (kg/s)","Final power (kW)"],()=>S.sweep.map(r=>[r.failed,r.mode==="fixed"?"Fixed voltage":"Hold 30 kW",peakOf(r)??"Out of range",r.peak_s,r.pin,r.min_flow_kg_s,r.final_kW]),"Failed pins"],
-    hotspot:["500 °C wall limit",()=>[{label:"Peak wall, limited",color:orange,dash:"",points:by(S.hotspot,r=>r.limit_C===500 && r.pattern==="outer" && r.steps_s===20 && r.conduction===1,r=>r.failed)},{label:"No limit",color:gray,dash:"7 4",points:by(S.sweep,r=>r.mode==="compensated",r=>r.failed)}],
+    hotspot:["500 °C wall limit",()=>[{label:"Peak wall, limited",color:orange,dash:"",dots:true,points:by(S.hotspot,r=>r.limit_C===500 && r.pattern==="outer" && r.steps_s===20 && r.conduction===1,r=>r.failed)},{label:"No limit",color:gray,dash:"7 4",dots:true,points:by(S.sweep,r=>r.mode==="compensated",r=>r.failed)}],
       ["Failed pins","Limit (°C)","Order","Peak (°C)","Mean power (kW)","Final power (kW)"],()=>S.hotspot.map(r=>[r.failed,r.limit_C||"None",r.pattern==="outer"?"Outer first":"Centre first",peakOf(r)??"Out of range",r.mean_kW,r.final_kW]),"Failed pins"],
     delay:["Command delay",()=>[5,12,18].map((f,i)=>({label:f+" failed",color:[blue,gray,orange][i],dash:["2 4","7 4",""][i],dots:true,points:by(S.delay,r=>r.failed===f,r=>r.delay_s)})),
       ["Failed pins","Delay (s)","Peak (°C)","Above 500 °C (s)","Mean power (kW)"],()=>S.delay.map(r=>[r.failed,r.delay_s,r.peak_C,r.above500_s,r.mean_kW]),"Delay (s)"],
@@ -245,11 +249,13 @@
     Plot.draw($("accuracy-svg"),{series:list,x:"Measured (°C)",y:"Model (°C)",equal:true});
     $("accuracy-legend").innerHTML=Plot.legend(list);
     const stats=[];
-    for(const t of ["ADP10","ADP06","ADP07"])for(const [s,label] of [["on","Gas on"],["peak","Peak"],["off","Gas off"]]){
+    let now=0;
+    for(const t of ["ADP10","ADP06","ADP07"])for(const [s,label] of [["on","gas on"],["peak","peak"],["off","gas off"]]){
       const d=NACIE.check.filter(r=>r.test===t && r.state===s).map(r=>r.channels_C-r.measured_C);
-      stats.push([`${t} · ${label}${t==="ADP07"?" (blind)":""}`,d.length,Math.sqrt(d.reduce((a,b)=>a+b*b,0)/d.length),d.reduce((a,b)=>a+Math.abs(b),0)/d.length,Math.max(...d.map(Math.abs))]);
+      if(t===test && s===state)now=stats.length;
+      stats.push([`${t}, ${label}${t==="ADP07"?", blind":""}`,d.length,Math.sqrt(d.reduce((a,b)=>a+b*b,0)/d.length),d.reduce((a,b)=>a+Math.abs(b),0)/d.length,Math.max(...d.map(Math.abs))]);
     }
-    $("accuracy-table").innerHTML=html(["Test","Sensors","RMS (°C)","Mean error (°C)","Largest (°C)"],stats);
+    $("accuracy-table").innerHTML=html(["Test","Sensors","RMS (°C)","Mean error (°C)","Largest (°C)"],stats,i=>i===now?'class="current"':"");
   }
   $("test").onchange=$("state").onchange=accuracy;
 

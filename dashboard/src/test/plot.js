@@ -15,7 +15,7 @@
   function draw(svg,{series,x,y,xRange,equal,whole},size){
     const W=size?.[0]||svg.clientWidth,H=size?.[1]||svg.clientHeight;
     if(!W || !H)return null;
-    const left=W<420?58:70,right=W-24,top=30,bottom=H-46;
+    const left=W<420?58:70,right=W-24,top=W<420 && series.length>2?52:30,bottom=H-46;
     const shown=series.map(s=>s.points.filter(p=>p[1]!=null && Number.isFinite(p[1]) && (!xRange || p[0]>=xRange[0] && p[0]<=xRange[1])));
     const all=shown.flat();
     if(!all.length){svg.innerHTML="";return null}

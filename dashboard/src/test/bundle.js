@@ -18,7 +18,9 @@
   // Steps 3 and 4 of the rail draw the model itself, step 5 is the single pin.
   const PIN=5;
   let stage=0,slice=11,picked=null,sideways=false,live=null,flight=0;
-  let motion={open:1,focus:0};
+  // open: the slice has left the stack. focus: it fills the plate. near: drawn at the size of the assembly.
+  let motion={open:1,focus:0,near:0};
+  let plate=9.8,settle=null;
   const position=()=>single?PIN:stage||level;
   let exploded=false,compact=false;
   let single = false, pinSensors = false;
@@ -212,7 +214,7 @@
     if(single) {
       rod.innerHTML=exploded ? window.Slices.pinLayers({azimuth,elevation,perspective,annotated}) : renderAssembly(3);
     } else if(stage) {
-      if(live)svg.innerHTML=window.Slices.stack({azimuth,elevation,perspective,annotated,exploded,slice,picked,sideways,...live,...motion});
+      if(live)svg.innerHTML=window.Slices.stack({azimuth,elevation,perspective,annotated,exploded,slice,picked,sideways,plate,...live,...motion});
     } else if(level === 0) {
       svg.innerHTML=window.drawLoop({azimuth,elevation,activeCount:result.activeCount,annotated,exploded,perspective,state:live?.loop});
     } else {
@@ -289,6 +291,7 @@
     const correction=numbered ? baseFit*total*Math.abs(s)/(2*focal) : Math.min(.27,depthBound/1150);
     const fit=baseFit/(perspective ? 1+correction : 1);
     if(!moving)cameraDistance=focal;
+    if(!moving && position===2)plate=scale*fit;
     const factor=(z,d)=>perspective?1/(1-fit*((total/2-z)*s+d*c)/focal):1;
     const projectPoint = (u,z,d=0) => {
       const k=fit*factor(z,d);
@@ -729,9 +732,10 @@
   }
   function changeScale(next) {
     
-    const before=position();
-    cancelAnimationFrame(flight);
-    if(before===3 && next===2 && !exploded){fold();return}
+    while(settle)settle(false);
+    const before=position(),staged=before>2 || next>2;
+    const ghost=before!==next && staged ? snapshot() : null;
+    if(before===3 && next===2 && !exploded){ghost?.remove();fold();return}
     const camera=[azimuth,elevation];
     cancelAnimationFrame(morphFrame);
     compactFraction=0;
@@ -748,7 +752,7 @@
     }
     const wasStage=stage;
     stage=next===3 || next===4 ? next : 0;
-    motion={open:1,focus:stage===4?1:0};
+    motion={open:1,focus:stage===4?1:0,near:0};
     if(stage){sensorMode=false;selected=null;level=2}
     const returning=single && next===level && !wasStage;
     single=next===PIN;
@@ -770,33 +774,103 @@
     }
     render();
     if(before===next)return;
-    if(stage){flyStage(before,camera);return}
-    if(wasStage)return;
-    const old=n=>n===PIN?3:n;
-    if(!sensorMode || single || before===PIN) window.flyCamera?.(old(before),old(next),renderAssembly,
+    const fly=(from,to)=>window.flyCamera?.(from,to,renderAssembly,
       camera=>window.drawLoop({azimuth,elevation,activeCount:result.activeCount,annotated:false,camera,perspective,state:live?.loop}));
+    if(stage){
+      if(before===PIN && stage===4){ghost?.remove();fly(3,2);landChannels()}
+      else flyStage(before,camera,ghost);
+      return;
+    }
+    if(wasStage){
+      if(single)fly(2,3);
+      dissolve(ghost,single?550:380,before===4 && (single || next===2) ? plate/10.9 : 1);
+      return;
+    }
+    ghost?.remove();
+    const old=n=>n===PIN?3:n;
+    if(!sensorMode || single || before===PIN)fly(old(before),old(next));
   }
   const still=matchMedia("(prefers-reduced-motion: reduce)");
+  // paint gets the elapsed share. A new move or a drag settles the running one at its end.
   function animate(ms,paint,done){
     const begin=performance.now();
+    const end=draw=>{cancelAnimationFrame(flight);settle=null;paint(1);done?.();if(draw)render()};
+    settle=end;
     (function tick(now){
       const t=still.matches?1:clamp((now-begin)/ms);
-      paint(smooth(t));
-      render();
-      if(t<1)flight=requestAnimationFrame(tick);else done?.();
+      if(t===1){end(true);return}
+      if(paint(t)!==false)render();
+      flight=requestAnimationFrame(tick);
     })(begin);
   }
+  const part=(t,from,to)=>smooth((t-from)/(to-from));
+  // A copy of the current drawing lies over the next one and fades.
+  function snapshot(){
+    if(still.matches)return null;
+    const from=document.querySelector(".zoom-copy") || (single?rod:svg),copy=from.cloneNode(false);
+    copy.innerHTML=namespaceSVG(from.innerHTML,"ghost");
+    for(const a of ["id","tabindex","role","aria-label"])copy.removeAttribute(a);
+    copy.setAttribute("class","zoom-copy");copy.setAttribute("aria-hidden","true");
+    return copy;
+  }
+  function fade(ghost,t,size=1){
+    if(!ghost)return;
+    if(t>=1){ghost.remove();return}
+    if(!ghost.isConnected)svg.parentElement.append(ghost);
+    ghost.style.opacity=1-t;
+    const k=1/mix(1,size,t);
+    if(size!==1)ghost.setAttribute("viewBox",[300-300*k,263-263*k,600*k,525*k].join(" "));
+  }
+  function dissolve(ghost,ms,size){
+    if(ghost)animate(ms,t=>{fade(ghost,smooth(t),size);return false});
+  }
   // The stack opens like a drawer, then the chosen slice turns to face the reader.
-  function flyStage(before,[a0,e0]){
-    const a1=azimuth,e1=elevation;
-    const turn=((a0-a1+PI)%(2*PI)+2*PI)%(2*PI)-PI;
-    animate(stage===4 || before===4 ? 1000 : 750,t=>{
-      azimuth=a1+turn*(1-t);elevation=mix(e0,e1,t);
-      motion=stage===4 ? {open:1,focus:t} : before===4 ? {open:1,focus:1-t} : {open:t,focus:0};
+  function turnFrom([a0,e0]){
+    const a1=azimuth,e1=elevation,turn=((a0-a1+PI)%(2*PI)+2*PI)%(2*PI)-PI;
+    return t=>{azimuth=a1+turn*(1-t);elevation=mix(e0,e1,t)};
+  }
+  function flyStage(before,camera,ghost){
+    const face=turnFrom(camera);
+    if(before===3 || before===4){
+      ghost?.remove();
+      animate(1000,t=>{t=smooth(t);face(t);motion={open:1,focus:stage===4?t:1-t,near:0}});
+    }else if(stage===4){
+      const close=before===2;
+      if(!close)face(1);
+      animate(650,t=>{if(close)face(part(t,.1,1));fade(ghost,part(t,0,.75));motion={open:1,focus:1,near:close?1-part(t,.1,1):0}});
+    }else if(before===2){
+      animate(1500,t=>{const u=part(t,.1,.68);fade(ghost,part(t,0,.24));face(u);motion={open:part(t,.56,1),focus:0,near:1-u}});
+    }else{
+      face(1);
+      animate(900,t=>{fade(ghost,part(t,0,.5));motion={open:part(t,.3,1),focus:0,near:0}});
+    }
+  }
+  // The pin zoom runs backwards, then its last frames fade into the channels.
+  function landChannels(){
+    const flying=document.querySelector(".zoom-copy");
+    if(!flying)return;
+    motion.near=1;
+    animate(1650,t=>{
+      const u=part(t,.7,.98);
+      motion.near=1-part(t,.74,1);
+      flying.style.opacity=1-u;
+      if(t===1)window.stopZoom();
+      return u>0;
     });
   }
   function fold(){
-    animate(450,t=>{motion={open:1-t,focus:0}},()=>{stage=0;level=2;motion={open:1,focus:0};changeScale(2)});
+    const camera=[azimuth,elevation];
+    if(defaultCamera){view.value="plan";azimuth=0;elevation=PI/2}
+    const face=turnFrom(camera);
+    for(const button of document.querySelectorAll("[data-zoom]"))button.setAttribute("aria-pressed",String(+button.dataset.zoom===2));
+    zoom.value=2;
+    animate(1150,t=>{const u=part(t,.3,1);face(u);motion={open:1-part(t,0,.42),focus:0,near:u}},()=>{
+      render();
+      const ghost=snapshot();
+      stage=0;level=2;motion={open:1,focus:0,near:0};
+      changeScale(2);
+      dissolve(ghost,300,1);
+    });
   }
   function pick(next){
     picked=next && picked && picked.pin===next.pin && picked.channel===next.channel ? null : next;
@@ -1007,6 +1081,7 @@
   surface.addEventListener("pointerdown",e=>{
     if(drag || !e.isPrimary || (e.button!==1 && e.button!==0)) return;
     e.preventDefault();
+    while(settle)settle(true);
     tip.hidden=true;
     locate(map);
     surface.focus({preventScroll:true});
@@ -1045,7 +1120,7 @@
       const item=e.target.closest("[data-channel],[data-cell],[data-slice]")?.dataset;
       if(!item || e.pointerType==="touch"){tip.hidden=true;return}
       tip.textContent=item.slice ? `Slice ${+item.slice+1} · ${item.slice*50}–${item.slice*50+50} mm` :
-        item.channel ? `S${item.channel} · ${window.Engine.liquid(live.frame,item.channel,slice).toFixed(1)} °C` :
+        item.channel ? `S${item.channel} · ${window.Engine.liquid(live.frame,+item.channel,slice).toFixed(1)} °C` :
         `Pin ${item.cell} · ${window.Engine.wall(live.frame,item.cell,slice).toFixed(1)} °C`;
       place(e);
       return;

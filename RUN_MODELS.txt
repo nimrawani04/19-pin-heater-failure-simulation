@@ -11,6 +11,7 @@ NACIEthermal      Prescribed temperature and interpolated resistance
 Coupled19         Lumped thermal response with specified inlet and flow
 PinField          Three axial cells per pin and animated 3D geometry
 FullLoop19        Dynamic primary flow, gas lift and water heat exchanger
+ChannelLoop54     FullLoop19 with 54 coolant channels and wire-driven cross flow
 
 PinField requires the Modelica Standard Library. For desktop 3D use OMEdit's
 animation simulation option. In the five-failure block compare 438 and 478 s.
@@ -43,3 +44,8 @@ aboveCurve before interpreting hotspots. Extreme cases can terminate at the
 numerical domain boundary. The 1300 degC cutoff is a solver guard only.
 The current FullLoop19 was checked in the browser against loop.py for five
 failures with compensation: within 0.2 degC and 0.003 kg/s at all times compared.
+
+ChannelLoop54 is written by nacie_python/write_modelica54.py. B[c,j] is channel
+Sc and T[i,j] is pin i. The rest works as in FullLoop19. It was checked in the
+browser against channels.py on 25 December 2026, for five failures with
+compensation: within 0.25 degC and 0.003 kg/s at all times compared.

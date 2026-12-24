@@ -2,7 +2,7 @@
 
 Open sweep_final/explorer.html offline. Select the number of failed pins and a time window. Links at the top show both operating phases across all counts. The summary graphs use a common horizontal axis. Lines connect independent simulations, not sequential failures. All thermal values are model estimates.
 
-**The results in sweep_final and refine_final come from the previous version of loop.py (mixing 0.20, old loop masses, 20 s gas-lift decay). That version overestimates temperatures after gas shutdown. Rerun the commands below before using them. The numbers in this file describe that older run.** It used 12 axial cells. The earlier 3-cell results with mixing 0.05 are in NACIE_failure_sweep.zip and in the older sweep and refine folders.
+**The results in sweep_final and refine_final come from the previous version of loop.py (mixing 0.20, old loop masses, 20 s gas-lift decay). That version overestimates temperatures after gas shutdown. Use the rerun on the 54-channel model instead: [results](control54_results/README.md). The numbers in this file describe the older run.** It used 12 axial cells. The earlier 3-cell results with mixing 0.05 are in NACIE_failure_sweep.zip and in the older sweep and refine folders.
 
 Run from this directory in Python 3.9 or later, with no third-party packages.
 

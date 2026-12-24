@@ -1,6 +1,6 @@
 # Python 3.11.9 (see .python-version). The models in nacie_python and hotspot_study/mpc_study need no packages at all.
 
-# pin_failure_simulation.py and simulate.py
+# simulate.py
 pandas==3.1.2
 matplotlib==3.11.2
 

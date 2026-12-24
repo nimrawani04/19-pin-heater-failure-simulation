@@ -1,6 +1,6 @@
 # Sources for NACIE-UP parameters
 
-Search date: 24 December 2026. No model code was changed. Values are in [PARAMETERS.csv](PARAMETERS.csv). The constants both projects use now are in [CONSTANTS.csv](CONSTANTS.csv). Heater pin data are collected in [PIN_DATA.md](PIN_DATA.md). Draft requests are in [DATA_REQUESTS.md](DATA_REQUESTS.md).
+Search date: 24 December 2026. The values were later used in nacie_python/channels.py. Values are in [PARAMETERS.csv](PARAMETERS.csv). The constants both projects use now are in [CONSTANTS.csv](CONSTANTS.csv). Heater pin data are collected in [PIN_DATA.md](PIN_DATA.md). Draft requests are in [DATA_REQUESTS.md](DATA_REQUESTS.md).
 
 "PDF p" means the page of the PDF file, not the printed number. "Similar pin" marks data from the later 10 mm NACIE-UP pins, not the 6.55 mm pins.
 
@@ -92,4 +92,4 @@ Downloaded but not read: ENEA RdS/2012/058 (its text could not be extracted). NU
 
 These used the earlier 5.33 mm hydraulic diameter. The model was updated on 24 December 2026: one flow-driven part from Cheng-Todreas plus 13 W/(m K) of conduction now fits both states. See nacie_python/README.md.
 
-- **ADP07 kept blind.** The prediction is locked in ADP07_prediction.md. The temperature plots (LP2-153, PDF p34-37) were not opened. The report's text and its table of overall flow, heat and temperature rise were read, so the test is blind for local temperatures only, apart from a few general remarks in the text.
+- **ADP07 kept blind.** The predictions were locked in ADP07_prediction.md before the temperature plots (LP2-153, PDF p34-37) were opened and scored on 24 December 2026. The report's text and its table of overall flow, heat and temperature rise were read, so the test is blind for local temperatures only, apart from a few general remarks in the text.

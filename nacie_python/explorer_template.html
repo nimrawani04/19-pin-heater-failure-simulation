@@ -1,0 +1,41 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NACIE-UP | Coolant loop comparison</title>
+<style>
+body{background:#f3f6f7;color:#142f43;font:16px/1.5 system-ui;margin:24px auto;padding:0 3%;max-width:1230px}
+h1,h2,p{margin:6px 0 12px}small,a{color:#00665e}a{margin-right:15px}header,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr));gap:14px;margin-top:16px}article,nav{border-radius:12px;padding:16px;background:white}select{font:inherit;padding:6px;color:inherit}svg{display:block;width:100%}text{font-size:13px;fill:#455d70}#note{color:#903f12}#summary{overflow:auto}table{width:100%;background:white;border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{text-align:right;padding:6px;border-bottom:1px solid #e0ebed}td:first-child,th:first-child{text-align:left}
+</style>
+<header><small>19-PIN HEATER &nbsp; / &nbsp; CLOSED LBE LOOP</small><div><a href="forced.svg">Gas-lift graphs</a><a href="natural.svg">Natural circulation graphs</a><a href="summary.csv">All results</a></div></header>
+<h1>Response to pin failures and gas shutdown</h1>
+<p>Selected pins open together at −200 s. Gas injection stops from 0 to 1 s. Supply pressure head decays over 55 s. The horizontal axis is time in seconds.</p>
+<nav><label>Failed pins <select id="count"></select></label><label>Time window <select id="span"><option>Shutdown</option><option>Fault and shutdown</option><option>Full run</option></select></label>
+<b style="color:#136594">━ Fixed voltage</b><b style="color:#bd491d">┅ Compensated</b></nav>
+<p id="pins"></p><p id="note"></p>
+<section id="charts"></section>
+<h2>Matched samples</h2><div id="summary"></div>
+<p>Temperature is the maximum of all 228 wall cells, including cooling open pins. The 550 °C line marks the resistance data boundary. Heat transfer includes stored energy released by the bundle. The thermal flowmeter remains active when all pins open.</p>
+<script>
+const series=SERIES_DATA,metrics=METRIC_DATA
+const get=id=>document.getElementById(id),count=get('count'),span=get('span')
+for(let i=0;i<=19;i++)count.add(new Option(i,i))
+count.value=5
+function draw(){
+ let n=Number(count.value), pair=series[n], [start,end,ticks]=[[-50,250,[-50,0,50,100,150,200,250]],[-240,210,[-200,-100,0,100,200]],[-500,4000,[-500,0,1000,2000,3000,4000]]][span.selectedIndex]
+ get('pins').textContent=n?'Open pin IDs  ·  '+[8,9,10,11,12,13,14,15,16,17,18,19,2,3,4,5,6,7,1].slice(0,n).join(', '):'Healthy bundle · all pins active'
+ const last=pair[1].at(-1)[0]
+ get('note').textContent=(last<4000?'Compensated solver stopped after the '+last+' s sample. No later values are plotted. ':'')+(pair.some(c=>c.some(r=>r[6]>550))?'This run exceeds 550 °C. The upper part of the temperature curve is outside the model calibration.':'')
+ get('charts').innerHTML=metrics.map(([key,label,unit],i)=>{
+ const lines=pair.map(c=>c.filter(r=>r[0]>=start&&r[0]<=end)),values=lines.flatMap(c=>c.map(r=>r[i+1]))
+ const pad=Math.max([1,10,.25,.25,.015,5][i],(Math.max(...values)-Math.min(...values))*.07)
+ const lo=Math.min(...values)-pad,hi=Math.max(...values)+pad
+ const X=t=>68+438*(t-start)/(end-start),Y=v=>190-166*(v-lo)/(hi-lo)
+ let s='<article><strong>'+label+' ('+unit+')</strong><svg viewBox="0 0 540 225" role="img" aria-label="'+label+'">'
+ if(i==5&&hi>550)s+='<rect x="68" y="24" width="438" height="'+(Math.min(190,Y(550))-24)+'" fill="#fff0db"/>'
+ for(let j=0;j<5;j++){let v=lo+j*(hi-lo)/4;s+='<path stroke="#dae4e9" d="M68 '+Y(v)+'h438"/><text text-anchor="end" x="60" y="'+(Y(v)+4)+'">'+v.toFixed(i===4?3:1)+'</text>'}
+ for(let t of ticks)s+='<text x="'+X(t)+'" y="212" text-anchor="middle">'+t+'</text>'
+ for(let t of [-200,0])if(t>=start)s+='<path stroke="#617789" stroke-dasharray="2 3" d="M'+X(t)+' 24v166"/>'
+ lines.forEach((line,m)=>s+='<polyline fill="none" stroke-width="2.8" stroke="'+(m?'#bd491d':'#136594')+'" stroke-dasharray="'+(m?'8 4':'none')+'" points="'+line.map(r=>X(r[0])+','+Y(r[i+1])).join(' ')+'"/>')
+ return s+'</svg></article>'}).join('')
+ get('summary').innerHTML='<table><tr><th>Time and mode</th><th>V</th><th>A</th><th>Joule kW</th><th>To LBE kW</th><th>kg/s</th><th>Wall °C</th></tr>'+[-1,4000].map(t=>pair.map((c,m)=>{let r=c.find(u=>u[0]===t);return '<tr><td>'+t+' s · '+(m?'Compensated':'Fixed')+'</td>'+(r?r.slice(1).map((x,j)=>'<td>'+x.toFixed(j===4?3:2)+'</td>').join(''):'<td colspan="6">Run stopped</td>')+'</tr>'}).join('')).join('')+'</table>'
+}
+count.onchange=span.onchange=draw;draw()
+</script></html>

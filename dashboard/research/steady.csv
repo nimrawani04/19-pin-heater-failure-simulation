@@ -1,0 +1,5 @@
+case,regime,active_count,Pnom_W,sigma_Pnom_W,gas_NL_min,flow_kg_s,sigma_flow_kg_s,rise_K,sigma_rise_K,Qeff_W,sigma_Qeff_W,Qpre_W,sigma_Qpre_W,Qmeter_W,sigma_Qmeter_W
+ADP00,assisted,19,30000,50,10,2.56,0.07,72.0,0.7,27100,1053,2236,403,1915,3
+ADP00,natural,19,30000,44,0.1,1.31,0.04,140.6,0.3,27000,1010,2339,217,1644,4
+ADP06,assisted,7,30000,50,10,2.66,0.08,68.4,0.8,26800,1052,2508,438,1933,3
+ADP06,natural,7,30000,51,0,1.33,0.04,130.1,0.5,25400,952,2675,230,1652,4

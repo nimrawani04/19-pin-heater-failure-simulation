@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Browser profiles and tools used while testing. They can hold session data.
+.browser/
+.edge-om/
+.firefox-om/
+.reader/
+
+# Third-party papers. research/SOURCES.md and PARAMETERS.csv link to the originals.
+research/sources/
+
+# Local settings
+.env
+.claude/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

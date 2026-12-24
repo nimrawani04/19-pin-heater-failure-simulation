@@ -46,6 +46,26 @@ python pin_failure_simulation.py
 
 The script generates a CSV and four PNG graphs.
 
+## Full thermal and loop models
+
+This repository also holds the detailed models: 19 pins, 54 coolant channels, the lead-bismuth loop, failure sweeps, control studies and a dashboard. Read [START_HERE.md](START_HERE.md) first.
+
+Use Python 3.11.9 (`.python-version`). On Windows:
+
+```powershell
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+cd nacie_python
+python verify.py
+python test_model.py
+python test_channels.py
+```
+
+On Linux or macOS, activate with `source .venv/bin/activate`. The three checks need no packages and take about six minutes. To use the dashboard, open `dashboard/index.html` in a browser.
+
+The papers used as sources are not included, for copyright reasons. [research/SOURCES.md](research/SOURCES.md) lists them.
+
 ## Disclaimer
 
 Educational/research scenario model only. It is not a validated representation of the facility's electrical controls or a thermal-hydraulic safety tool. Do not use it to set equipment ratings, protection thresholds, or operating limits.

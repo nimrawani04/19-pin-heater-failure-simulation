@@ -1,0 +1,58 @@
+﻿project,constant,value,unit,class,basis,file
+Heater project,Pin positions and numbering,"19 pins, 8.4 mm pitch",mm,measured,Marinari Fig. 3; design drawing,nacie_python/nacie.py
+Heater project,Pin diameter and active length,6.55; 600,mm,measured,Marinari section 2,nacie_python/nacie.py
+Heater project,Pin flow areas,25.01; 37.47; 42.42,mm2,derived,clipped Voronoi cells from ENEA geometry,nacie_python/nacie.py
+Heater project,Flow split,by area,,assumed,equal velocity,nacie_python/nacie.py
+Heater project,LBE specific heat CP,147.02691,J/(kg K),derived,"27.1 kW, 2.56 kg/s, 72 K",nacie_python/nacie.py
+Heater project,LBE density for storage,10370,kg/m3,derived,handbook correlation,nacie_python/nacie.py
+Heater project,LBE conductivity,3.284 + 0.01617 T - 2.305e-6 T2,W/(m K),measured,NEA handbook correlation,nacie_python/nacie.py
+Heater project,"Hydraulic diameter, nacie.py only",5.33,mm,derived,lattice without wires,nacie_python/nacie.py
+Heater project,Hydraulic diameter,3.836,mm,derived,"with wires, definition of the published Nusselt numbers",nacie_python/loop.py
+Heater project,Nusselt number,5.0 to 4.4,,measured,"ADP00 Tables 4-5, plane B",nacie_python/loop.py
+Heater project,"Active heat fraction, nacie.py only",0.90,,derived,"ADP00 Table 2, applied to all cases",nacie_python/nacie.py
+Heater project,"Active, preheat and flowmeter heat",per test,,measured,Marinari Tables 2-3; ADP07 from IAEA FR26-521 Table 2,nacie_python/loop.py
+Heater project,Pin heat capacity,80,J/K,assumed,none,nacie_python/nacie.py
+Heater project,Resistance curve,0.535 to 0.635,ohm,measured,"Thermocoax average curve, now checked",nacie_python/nacie.py
+Heater project,Pin-to-pin resistance spread,0,,assumed,identical pins,nacie_python/nacie.py
+Heater project,Reference bus voltage,30.521852,V,derived,30 kW at healthy equilibrium,nacie_python/nacie.py
+Heater project,Bundle power,30000,W,measured,test set point,nacie_python/nacie.py
+Heater project,"Voltage, current, pin power caps",100 V; 2900 A; 152 A; 12.35 kW,,measured,ENEA specification values,nacie_python/nacie.py
+Heater project,"Mixing, nacie.py only",0.05,,assumed,superseded,nacie_python/nacie.py
+Heater project,Flow-driven mixing,0.0655,per 0.2 m,derived,Cheng-Todreas correlation,nacie_python/loop.py
+Heater project,Conduction between neighbours,13,W/(m K),fitted,"ADP06 and ADP10, gas on and off",nacie_python/loop.py
+Heater project,Edge flow speed over axial speed,"0.135, clockwise on the ENEA map",,derived,"Cheng-Todreas; direction fitted to ADP06 and ADP10, research/wire_direction.py",nacie_python/loop.py
+Heater project,Heater to exchanger height,5.5,m,measured,Marinari Fig. 1,nacie_python/loop.py
+Heater project,LBE density slope in buoyancy,1.293,kg/(m3 K),measured,NEA handbook 2015,nacie_python/loop.py
+Heater project,Water inlet and flow,170 C; 10 m3/h,,measured,test set point,nacie_python/loop.py
+Heater project,Water density and heat capacity,900; 4380,kg/m3; J/(kg K),assumed,rounded property values,nacie_python/loop.py
+Heater project,Hot-leg loss,10,W/K,assumed,none,nacie_python/loop.py
+Heater project,Ambient temperature,10,C,measured,"hall average, IAEA FR26-509 p7",nacie_python/loop.py
+Heater project,"Loop masses riser, rest of hot leg, return leg, exchanger",190; 220; 200; 2 x 450,kg,derived,INL model dimensions,nacie_python/loop.py
+Heater project,Water mass per stage,8,kg,assumed,none,nacie_python/loop.py
+Heater project,Hydraulic inertia,11240,1/m,derived,INL model dimensions,nacie_python/loop.py
+Heater project,Gas-lift head decay,55,s,fitted,ADP06 and ADP10 peak times,nacie_python/loop.py
+Heater project,Drag and lift,5837.6; 32994,,fitted,ADP00 flows; each replayed test has its own,nacie_python/loop.py
+Heater project,Exchanger conductance and exponent,224.6 W/K; -0.362,,fitted,"ADP00 inlet temperatures, IAEA FR26-521 Table 2",nacie_python/loop.py
+Heater project,Preheat and flowmeter power,2236-2339; 1915-1644,W,measured,ADP00 Table 2,nacie_python/loop.py
+Heater project,"Test data ADP00, ADP06","flow, rise, heat",,measured,Marinari Tables 2-3,nacie_python/loop.py
+Heater project,Temperature ceiling and margin,500; 5,C,assumed,illustrative,hotspot_study/study.py
+Heater project,Slope time tau,2,s,assumed,controller choice,hotspot_study/study.py
+Heater project,Command delay,1 and 2,s,assumed,study choice,mpc_study/mpc.py
+Heater project,Failure order and time,"8-19, 2-7, 1 at -200 s",,assumed,study choice,nacie_python/nacie.py
+Sim,"Pin diameter, length, area",6.55; 600; 0.01235 m2,mm,measured,Marinari section 2; area derived,src/thermal.js
+Sim,Pin heat capacity,67,J/K,assumed,guessed volume fractions,src/thermal.js
+Sim,LBE specific heat,147,J/(kg K),derived,ADP00 heat balance,src/thermal.js
+Sim,Inlet temperature,231.3,C,derived,Fig. 16 reconstruction; reuse at other flows assumed,src/thermal.js
+Sim,Reference flows,2.56; 1.31,kg/s,measured,ADP00 Table 2,src/thermal.js
+Sim,Heat transfer coefficients,15000; 13200,W/(m2 K),derived,"Nu 5.0 and 4.4, k 11.5, 3.84 mm",src/thermal.js
+Sim,LBE conductivity,11.5,W/(m K),assumed,rounded property,src/run-data.js
+Sim,Hydraulic diameter,3.84,mm,derived,benchmark geometry,src/run-data.js
+Sim,Active heat fraction,0.90,,assumed,rounded ADP00 ratio,src/thermal.js
+Sim,Nominal power,30000,W,measured,test set point,src/thermal.js
+Sim,Flux limit,1e6,W/m2,assumed,design figure used as indicator,src/thermal.js
+Sim,Dry start temperature and loss,25 C; 0 W,,assumed,ideal case,src/thermal.js
+Sim,"Pitch, wire, lead, apothem",8.4; 1.75; 262; 19.67,mm,measured,published geometry,src/viewer/geometry.js
+Sim,"Entrance, exit, total length",615; 115; 2000,mm,measured,published geometry,src/viewer/geometry.js
+Sim,Thermocouple angles and radius,see file,,assumed,partly estimated; ENEA Table 1 now gives angles,src/viewer/geometry.js
+Sim,Subchannel weights,"0.058, 0.058, 0.346, 0.179, 0.359",,measured,ENEA flow-area weights,research/study.py
+Sim,"Teaching resistor, start, capacity",4 ohm; 25 C; 80 J/K,,assumed,demonstration,legacy/pin-model.js

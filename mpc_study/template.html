@@ -1,0 +1,46 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Heater control | transient comparison</title>
+<style>
+body{margin:auto;padding:26px 4%;max-width:1180px;color:#17364b;background:#f5f7f9;font:16px/1.45 Segoe UI,Arial,sans-serif}h1{font-size:30px;letter-spacing:-.6px;margin:0}p{margin:6px 0 16px;color:#51697a}
+select{font:inherit;padding:7px;border:1px solid #bacbd4;border-radius:6px;background:white;color:inherit}header{display:flex;gap:18px;align-items:center;flex-wrap:wrap}section{background:white;border:1px solid #dce5e8;border-radius:12px;padding:14px;margin-top:18px}
+table{width:100%;border-collapse:collapse;text-align:right;font-variant-numeric:tabular-nums}td,th{padding:7px;border-bottom:1px solid #e6eaed}td:first-child,th:first-child{text-align:left;font-weight:600}svg{width:100%;display:block}#hover{min-height:27px;text-align:center;font-variant-numeric:tabular-nums}small{color:#52687a} @media(max-width:720px){body{padding:12px}table{font-size:12px}td,th{padding:3px}section{padding:5px}}
+</style>
+<h1>19-pin heater &nbsp;·&nbsp; delay-aware compensation</h1>
+<p>2 s thermal command delay &nbsp; / &nbsp; 30 kW demand &nbsp; / &nbsp; 500 °C study ceiling</p>
+<header><label>Failed pins &nbsp;<select id="failure"></select></label>
+<label>Signal &nbsp;<select id="metric"></select></label>
+<label>Window &nbsp;<select id="span"><option>Fault onset</option><option>Gas shutdown</option><option>Full run</option></select></label></header>
+<section><svg id="plot" viewBox="0 0 1080 405"></svg><div id="hover">Move the pointer over the graph for sample values.</div>
+<table><thead><tr><th>Controller</th><th>Peak °C</th><th>Above 500 °C (s)</th><th>Mean kW</th><th>Energy (kWh)</th></tr></thead><tbody id="stats"></tbody></table>
+<small>Table values cover the entire run. Lines represent sampled data. Overlapping curves can appear as one line.</small></section>
+<p id="warning"></p><small>Fault at −200 s. Gas lift runs down from 0 to 20 s. Time is relative to gas shutdown. A cutoff ends a trace early. Resistance is clamped above 550 °C. Model temperatures are cell averages. The ceiling is illustrative.</small>
+<script>
+const data=DATA_HERE, statsData=STATS_HERE;
+const el=id=>document.getElementById(id), colors=['#bd4c24','#7253b3','#007c72'],names=['Constant power','Thermal feedback','Delay-aware MPC'];
+const labels=['','Peak wall (°C)','Electrical power (kW)','Bus voltage (V)','Current (A)','LBE flow (kg/s)','Heat to LBE (kW)','Inlet (°C)','Outlet (°C)'];
+for(let i=0;i<20;i++)el('failure').add(new Option(i,i));
+labels.slice(1).forEach((v,i)=>el('metric').add(new Option(v,i+1)));
+el('failure').value=17;
+function draw(){
+const f=+el('failure').value,j=+el('metric').value,[a,b]=[[-200,-185],[-5,160],[-200,4000]][el('span').selectedIndex];
+let d=data[f].map(series=>series.filter(x=>x[0]>=a&&x[0]<=b)),v=d.flat().map(x=>x[j]);
+let lo=Math.min(...v),hi=Math.max(...v),pad=Math.max(.002,(hi-lo)*.08);lo-=pad;hi+=pad;
+let X=t=>85+960*(t-a)/(b-a),Y=q=>333-288*(q-lo)/(hi-lo);
+let s='',text=(x,y,t,c='#52687a',anchor='middle')=>s+='<text x="'+x+'" y="'+y+'" fill="'+c+'" text-anchor="'+anchor+'" font-size="16">'+t+'</text>';
+for(let n=0;n<=5;n++){
+let q=lo+(hi-lo)*n/5,t=a+(b-a)*n/5;
+s+='<path d="M85 '+Y(q)+'h960" stroke="#dce5e8"/>';
+text(75,Y(q)+5,q.toFixed(hi-lo<.1?4:hi-lo<10?2:1),undefined,'end');text(X(t),360,t)}
+text(565,395,'Seconds from gas shutdown');
+if(j===1&&lo<500&&hi>500)s+='<path d="M85 '+Y(500)+'h960" stroke="#34495e" stroke-dasharray="5 4"/>';
+d.forEach((arr,i)=>{text(85+305*i,23,names[i],colors[i],'start');
+if(arr.length)s+='<polyline points="'+arr.map(x=>X(x[0])+','+Y(x[j])).join(' ')+'" fill="none" stroke="'+colors[i]+'" stroke-width="'+(4-i*.7)+'"/>'});
+el('plot').innerHTML=s;
+el('stats').innerHTML=statsData[f].map((r,i)=>'<tr><td style="color:'+colors[i]+'">'+names[i]+'</td>'+['peak_C','above500_s','mean_kW','kWh'].map(k=>'<td>'+(r[k]?Number(r[k]).toFixed(2):'cutoff')+'</td>').join('')+'</tr>').join('');
+el('warning').textContent=f===19?'All heaters are open. The initial temperature reflects stored heat.':f>=7?'The constant-power peak exceeds the 550 °C resistance data range.':'';
+el('hover').innerHTML='Move the pointer over the graph for sample values.';
+el('plot').onpointermove=e=>{let box=el('plot').getBoundingClientRect(),t=a+(b-a)*Math.max(0,Math.min(1,((e.clientX-box.left)*1080/box.width-85)/960));
+el('hover').innerHTML=d.map((arr,i)=>{if(!arr.length||t>arr.at(-1)[0])return '—';let p=arr.reduce((u,v)=>Math.abs(u[0]-t)<Math.abs(v[0]-t)?u:v);return '<b style="color:'+colors[i]+'">'+p[0]+' s · '+p[j].toFixed(3)+'</b>'}).join(' &nbsp; | &nbsp; ')};
+}
+document.querySelectorAll('select').forEach(s=>s.onchange=draw);draw();
+</script>

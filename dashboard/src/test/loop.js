@@ -15,7 +15,7 @@
   const round = x => Math.round(x * 100) / 100;
   const point = (x, y) => round(x) + " " + round(y);
 
-  window.drawLoop = function ({ azimuth, elevation, activeCount, annotated, camera, perspective=false, exploded=false, state=null }) {
+  window.drawLoop = function ({ azimuth, elevation, activeCount, annotated, camera, perspective=false, exploded=false, state=null, flowing=false }) {
     // Project the two pipe axes directly. Signed width lets the riser move
     // through edge-on to the opposite side without reversing the drag.
     const yaw = azimuth;
@@ -206,9 +206,14 @@
     // Metal in the pipes: colour is temperature, speed follows the calculated flow.
     if(state){
       const seconds=.7*2.56/Math.max(.05,state.flow),delay=-(performance.now()/1000)%seconds;
+      window.drawLoop.scale=scale;
+      const runs=window.drawLoop.runs=[];
       const metalRun=(T,...points)=>{
         const d="M"+points.map(P).join("L");
         path(d,window.Slices.tint(T,state.range),pipe+.6);
+        // Lengths stay in world units, so the speed looks right from every side.
+        runs.push({T,points:points.map(p=>project(p)),lengths:points.slice(1).map((p,i)=>Math.hypot(...p.map((v,j)=>v-points[i][j])))});
+        if(flowing)return;
         parts.push(`<path class="metal-flow" d="${d}" stroke="${ink}" stroke-width="1.1" fill="none" stroke-dasharray="4 8" style="animation-duration:${seconds.toFixed(3)}s;animation-delay:${delay.toFixed(3)}s"/>`);
       };
       metalRun(state.hot,[-X,0,Z+64],[-X,0,H-2]);

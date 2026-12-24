@@ -1,0 +1,18 @@
+# Full-loop failure sweep
+
+Open sweep_final/explorer.html offline. Select the number of failed pins and a time window. Links at the top show both operating phases across all counts. The summary graphs use a common horizontal axis. Lines connect independent simulations, not sequential failures. All thermal values are model estimates.
+
+**The results in sweep_final and refine_final come from the previous version of loop.py (mixing 0.20, old loop masses, 20 s gas-lift decay). That version overestimates temperatures after gas shutdown. Rerun the commands below before using them. The numbers in this file describe that older run.** It used 12 axial cells. The earlier 3-cell results with mixing 0.05 are in NACIE_failure_sweep.zip and in the older sweep and refine folders.
+
+Run from this directory in Python 3.9 or later, with no third-party packages.
+
+    python sweep.py sweep_final 20
+    python plot_sweep.py sweep_final
+
+The number 20 is integration steps per second. The PNGs are previews of the generated SVGs and browser explorer. The 40 time histories are the CSVs beginning with 00 through 19. They include every second from -500 to +4000 or the last successful sample. The solver warms up from -2500 s. The interactive page retains one-second samples near the events and 20-second spacing elsewhere. summary.csv includes both snapshots, the maximum wall temperature from the fault onward (0.05 s resolution, complete runs only), the hottest pin and zone at that maximum, and each run's status. Zones are thirds of the heated length. Zone 1 is at the inlet, zone 3 at the outlet. The peak_wall_C column is the spatial maximum at the stated sample time. forced.csv and natural.csv place corresponding values side by side. Empty fields mean missing results, never zero. Only use values within the model domain.
+
+Pins open together at -200 s. For failure count f the first f pins in 8–19, 2–7, 1 are open. This particular outer-first layout matters. 19 failures is a separate all-open run. All paths initially have the same healthy 30 kW state. From -200 s the fixed path applies 30.521852 V, the previous bundle reference. The compensated path requests 30 kW under the existing voltage, current and per-pin power caps. The zero-failure cases therefore need not have identical outputs. The controller has no thermal cutback. The healthy endpoints of the hydraulic model are calibrated. See README.md for the original model, assumptions and sources.
+
+Gas lift switches off at zero, with head decaying over 20 s. The -1 s sample still has gas lift. +4000 s is the final natural circulation sample. Measurements are simulated, not facility observations. Active heat to coolant equals 90% of heater input minus the rate of change of energy in bundle metal and fluid. It can differ from heat released in the exchanger and from the heat leaving via the secondary water. With all pins open the meter still heats the loop and the largest wall reading is on an unpowered pin.
+
+Resistance is clamped beyond 550 °C. This is a property-data boundary, not a safe operating limit. The hottest value is the maximum over 228 lumped wall cells and is not a measured surface peak. Compensated transients cross the data boundary from seven failures upward. At +4000 s, compensated points 12–18 are above it. All 40 runs now complete. With the earlier mixing value, 16–18 failures stopped at the 1300 °C numerical guard. Electrical limits hold compensated power to 24.7 kW at 17 failures and 12.35 kW at 18. refine.py repeats 5, 12, 16, 17 and 18 failures with 0.05 and 0.025 s steps. For all runs the model checks energy balance on each successful integration step. The plot script checks the electrical identity and balance residual for every archived sample.

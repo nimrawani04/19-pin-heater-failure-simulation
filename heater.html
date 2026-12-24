@@ -1,0 +1,53 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>19-pin heater | Failure simulator</title>
+<style>
+body{margin:auto;padding:4%;max-width:940px;font:16px/1.5 system-ui;color:#193349;background:#f5f8fa}h1{line-height:1.1;margin:.4em 0}small,b,a{color:#006e82}section{background:white;padding:3%;border-radius:16px;margin:18px 0}input{accent-color:#006e82;max-width:100%;font:inherit}input[type=range]{width:100%}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}td,th{padding:8px 2px;text-align:right;border-bottom:1px solid #dde6ec}td:first-child,th:first-child{text-align:left}td:last-child,th:last-child{color:#a5420e}#grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr));gap:16px}svg{width:100%;display:block}p{max-width:80ch}@media(max-width:560px){table{font-size:12px}body{padding:2%}}
+</style>
+<small>NACIE-UP &nbsp; / &nbsp; STEADY-STATE SIMULATION</small>
+<h1>When heater pins fail</h1>
+<p>Compare an unchanged supply voltage with the ideal voltage needed to recover 30 kW. Each working pin has the same constant resistance and shares a parallel supply.</p>
+<section><label for="f">Failed pins &nbsp; <b id="num"></b></label>
+<input type="range" min="0" max="19" value="1" id="f">
+<label>Healthy bus voltage, V &nbsp; <input id="v" type="number" min="0" step="any" placeholder="Optional" style="width:110px"></label>
+<p id="msg" aria-live="polite"></p>
+<table><thead><tr><th>Measure</th><th>Healthy</th><th>Fixed V</th><th>Restore</th></tr></thead><tbody id="rows"></tbody></table>
+</section>
+<section><b>● Fixed voltage</b> &nbsp; <strong style="color:#a5420e">– – Restore 30 kW</strong>
+<p>Horizontal axis &nbsp;·&nbsp; failed pins &nbsp; | &nbsp; Vertical marker &nbsp;·&nbsp; selected case</p>
+<label><input type="checkbox" id="zoom" checked> Focus on the first five failures</label>
+<div id="grid"></div></section>
+<h2>What the comparison means</h2>
+<p>Without a measured baseline voltage, electrical percentages refer to the healthy value of each quantity. The paper gives no absolute voltage or pin resistance. Entering voltage assumes a DC or resistive RMS equivalent. Each failed branch carries zero current and produces zero heat.</p>
+<p>Restoring total power leaves gaps in the heating pattern. The active-region estimate uses a constant 90% share. At 17 or 18 failures the ideal demand exceeds the paper’s approximate 1 MW/m² flux maximum. This model does not establish operating limits or predict temperatures.</p>
+<a href="https://doi.org/10.1016/j.nucengdes.2018.12.024">Marinari et al. (2019), Fig. 3 and Tables 2–3</a>
+<script>
+const el=id=>document.getElementById(id),f=el('f'),v=el('v'),zoom=el('zoom')
+function calc(k,c){
+ const n=19-k,u=+v.value>0?+v.value:0
+ if(!n&&c)return []
+ const a=c?Math.sqrt(19/n):1,p=c?30:30*n/19
+ return [a*(u||100),a*n/19*(u?30000/u:100),n?a*(u?30000/(19*u):100):null,p,30-p,.9*p,54*p,n?p/n:null,n?p/n/(Math.PI*.00655*.6):null]
+}
+function draw(){
+ const k=+f.value,u=+v.value>0,end=zoom.checked?5:19
+ const labels=['Bus voltage '+(u?'(V)':'(%)'),'Total current '+(u?'(A)':'(%)'),'Live pin current '+(u?'(A)':'(%)'),'Joule heating (kW)','Shortfall (kW)','Active heat rate ≈ (kW)','Active energy ≈ (kJ in 60 s)','Power per live pin (kW)','Nominal live flux (kW/m²)']
+ el('num').textContent=k+' of 19  ·  '+(19-k)+' active'
+ el('msg').textContent=k===19?'All paths open. Recovery is impossible.':(k>=17?'Above the reported approximate maximum. ':'')+'Heat loss at fixed voltage is '+(100*k/19).toFixed(2)+'%. Recovery requires '+(100*(Math.sqrt(19/(19-k))-1)).toFixed(2)+'% more voltage.'
+ el('rows').innerHTML=labels.map((s,i)=>'<tr><td>'+s+'</td>'+[calc(0,0),calc(k,0),calc(k,1)].map(r=>'<td>'+(r[i]==null?'—':r[i].toFixed(2))+'</td>').join('')+'</tr>').join('')
+ el('grid').innerHTML=[0,1,3,8].map(i=>{
+ const idx=Array.from({length:end+1},(_,j)=>j),X=j=>65+264*j/end
+ const series=[0,1].map(c=>idx.map(j=>calc(j,c)[i]).filter(x=>x!=null))
+ const lo=Math.min(...series.flat()),hi=Math.max(...series.flat()),Y=z=>157-126*(z-lo)/(hi-lo)
+ let s='<svg viewBox="0 0 350 190" role="img" aria-label="'+labels[i]+'" fill="#193349" font-size="12"><text x="4" y="17" font-weight="bold">'+labels[i]+'</text>'
+ for(let t=0;t<=4;t++){let z=lo+(hi-lo)*t/4;s+='<path stroke="#dde6ec" d="M65 '+Y(z)+'h264"/><text text-anchor="end" x="59" y="'+(Y(z)+4)+'">'+Number(z.toPrecision(4))+'</text>'}
+ for(let j of end===5?idx:[0,4,8,12,16,19])s+='<text x="'+X(j)+'" y="179" text-anchor="middle">'+j+'</text>'
+ s+='<path stroke="#708491" d="M'+X(k)+' 26v136"/>'
+ series.forEach((r,c)=>{let col=c?'#b24b15':'#006e82'
+ s+='<polyline fill="none" stroke="'+col+'" stroke-width="2.5" stroke-dasharray="'+(c?'6 4':'none')+'" points="'+r.map((z,j)=>X(j)+','+Y(z)).join(' ')+'"/>'
+ if(r[k]!=null)s+='<circle fill="'+col+'" cx="'+X(k)+'" cy="'+Y(r[k])+'" r="'+(c?3:5)+'"/>'})
+ return s+'</svg>'}).join('')
+}
+f.oninput=()=>{if(+f.value>5)zoom.checked=false;draw()}
+zoom.onchange=()=>{if(zoom.checked&&+f.value>5)f.value=5;draw()}
+v.oninput=draw;draw()
+</script></html>

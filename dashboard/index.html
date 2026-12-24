@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>19-pin bundle simulator · NACIE-UP</title>
+  <link rel="stylesheet" href="src/viewer/style.css">
+  <script src="src/thermal.js" defer></script>
+  <script src="src/viewer/geometry.js" defer></script>
+  <script src="src/viewer/fps.js" defer></script>
+  <script src="src/viewer/loop.js" defer></script>
+  <script defer src="src/viewer/zoom.js"></script>
+  <script src="src/viewer/bundle.js" defer></script>
+  <link rel="stylesheet" href="src/viewer/pin.css">
+  <link rel="stylesheet" href="src/run.css">
+  <script src="src/run-data.js" defer></script>
+  <script src="src/temperature.js" defer></script>
+  <script src="src/run.js" defer></script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="book" viewBox="0 0 24 24"><path d="M12 6C9 4 6 4 2 4v15c4 0 7 0 10 2 3-2 6-2 10-2V4c-4 0-7 0-10 2v15"/></symbol>
+    <symbol id="reset" viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 2 8"/></symbol>
+    <symbol id="save" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M3 15v5h18v-5"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="cube" viewBox="0 0 24 24"><path d="M12 2 2.8 7v10L12 22l9.2-5V7ZM3 7l9 5 9-5M12 12v10"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></symbol>
+    <symbol id="information" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M11 11h1v5m-1 0h2"/><circle cx="12" cy="7.6" r="1.1" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="mouse" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 6v5"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4v16l13-8z"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14M16 5v14"/></symbol>
+  </defs>
+</svg>
+<main>
+  <div class="spread">
+    <section id="figure" aria-labelledby="fig-title">
+    <div class="identity">
+      <svg viewBox="0 0 50 52" width="47" height="49" fill="none" stroke="#18181a" stroke-width="1.7" aria-hidden="true">
+        <path d="M25 1.8 46 14v24L25 50 4 38V14Z"/>
+        <circle cx="25" cy="26" r="5.1" fill="#ff6532"/>
+        <circle cx="25" cy="13.5" r="4.8"/><circle cx="25" cy="38.5" r="4.8"/>
+        <circle cx="14.2" cy="19.8" r="4.8"/><circle cx="35.8" cy="19.8" r="4.8"/>
+        <circle cx="14.2" cy="32.2" r="4.8"/><circle cx="35.8" cy="32.2" r="4.8"/>
+      </svg>
+      <div><h1>19-pin bundle simulator</h1><div class="sub">NACIE-UP &nbsp; / &nbsp; Lead–bismuth eutectic cooling</div></div>
+    </div>
+      <div class="pane-slot">
+      <div class="viewport-frame" id="viewport">
+      <div id="camera-tools">
+      <div class="fig-head">
+        <h2 id="fig-title">Pin assembly</h2>
+        <div class="tools">
+          <label class="picker" id="view-picker"><svg><use href="#cube"/></svg>
+            <select id="view" aria-label="Camera view"><option value="iso">Perspective 1</option><option value="plan" selected>Top view</option><option value="front">Side view</option><option value="rotate" hidden>Rotated</option></select>
+            <svg class="chev"><use href="#down"/></svg>
+          </label>
+          <button id="info" class="icon" aria-controls="annotations" title="Show labels and explanations" aria-label="Show labels and explanations" aria-pressed="false"><svg><use href="#information"/></svg></button>
+          <button id="drawing-save" class="icon" title="Download current drawing as SVG" aria-label="Download current drawing as SVG"><svg><use href="#save"/></svg></button>
+          <button id="wide" class="icon" aria-controls="viewport" aria-label="Expand bundle view" title="Expand bundle view" aria-pressed="false"><svg><use href="#expand"/></svg></button>
+        </div>
+      </div>
+
+      </div>
+      <div class="drawing">
+        <svg id="grid-plane" aria-hidden="true" viewBox="0 0 600 525" hidden>
+        </svg>
+        <div id="orientation" role="group" aria-label="Orbit and axis views">
+          <svg viewBox="0 0 100 100" aria-hidden="true"></svg>
+        </div>
+        <div id="navigation" role="group" aria-label="Viewport navigation">
+          <button id="projection" type="button" aria-pressed="false" aria-label="Perspective" title="Switch to perspective"><svg viewBox="0 0 24 24"><path d="M3 4l18 4v8L3 20zM9 6v12M15 7v10M3 12h18"/></svg></button>
+          <button id="nav-grid" aria-label="Reference grid" title="Reference grid" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M6 5h12l4 14H2ZM10 5 9 19M14 5l1 14M5 9h14M4 14h16"/></svg></button>
+          <button id="probes" class="icon" aria-label="Sensors" title="Sensors" aria-pressed="false" aria-controls="sensor-tools"><svg viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+        <button class="pin-only icon" id="pin-width" aria-pressed="false" aria-label="Enlarge pin width tenfold" title="Enlarge pin width tenfold"><svg viewBox="0 0 24 24"><path d="M2 12h20M7 7l-5 5 5 5m10-10 5 5-5 5"/></svg></button>
+          <button id="compact" hidden class="icon" aria-pressed="false" aria-label="Representative FPS" title="Representative FPS"><svg viewBox="0 0 24 24"><path d="M2 12h20M7 7l-5 5 5 5m10-10 5 5-5 5"/></svg></button>
+          <button id="explode" class="icon" title="Exploded view" aria-label="Exploded view" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 6l10-5 10 5-10 5zM2 12l10 5 10-5M2 18l10 5 10-5"/></svg></button>
+          <button id="home" class="icon" title="Reset view" aria-label="Reset view"><svg><use href="#reset"/></svg></button>
+        </div>
+        <div class="zoom-rail" role="group" aria-label="Model view">
+          <input type="range" min="0" max="3" value="2" step="1" id="zoom" tabindex="-1" aria-hidden="true" aria-label="Assembly zoom" aria-orientation="vertical" aria-valuetext="Pin detail">
+          <button data-zoom="3" aria-pressed="false" title="Inspect pin 3">Pin 3</button>
+          <button data-zoom="2" aria-pressed="true">Detail</button>
+          <button data-zoom="1" aria-pressed="false">FPS</button>
+          <button data-zoom="0" aria-pressed="false">Loop</button>
+        </div>
+
+        <svg id="bundle-svg" data-numbered xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 525" role="group" tabindex="0" aria-label="Wire-spaced bundle. Click a pin to switch it. Drag to rotate or use the arrow keys."></svg>
+        <svg id="pin-rod" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 525" role="img" tabindex="0" aria-label="Pin 3. Middle-drag horizontally to spin and vertically to tilt. Arrow keys also rotate."></svg>
+        <span id="read-pin" hidden></span>
+      </div>
+      <div id="sensor-tools" hidden>
+        <div class="sensor-controls">
+          <div id="planes" role="group" aria-label="Instrument section">
+            <button data-section="A">A</button><button data-section="B">B</button><button data-section="C">C</button>
+          </div>
+          <label class="picker"><select id="sensor-id" aria-label="Thermocouple location"></select><svg class="chev"><use href="#down"/></svg></label>
+          <span id="sensor-height"></span>
+        </div>
+        <p id="sensor-description" aria-live="polite"></p>
+      </div>
+      <div class="view-footer">
+      <div class="lens"><button id="zoom-out" aria-label="Zoom out">−</button><button id="fit" title="Fit model">100%</button><button id="zoom-in" aria-label="Zoom in">+</button></div>
+        <aside id="annotations" aria-label="View guide" hidden>
+          <div id="guide-content">
+            <div id="detail-key">
+              <span><i>1</i>Heater pin</span><span><i>2</i>Wire spacer</span><span><i>3</i>Wrapper</span>
+            </div>
+            <div id="scale-caption"></div>
+            <div id="loop-measures" hidden>≈ 7.7 m tall · 2.4 m wide<br>5.5 m between centres</div>
+            <div id="detail-hint"></div>
+          </div>
+          <button type="button" class="icon" id="close-guide" title="Hide guide and labels" aria-label="Hide guide and labels"><svg><use href="#close"/></svg></button>
+        </aside>
+      </div>
+      </div>
+      </div>
+    </section>
+    <div id="workspace">
+      <div class="folder-strip">
+        <div id="run-tabs" role="tablist" aria-label="Simulation workspace">
+          <button id="setup-tab" role="tab" aria-selected="true" aria-controls="setup-page">Run setup</button>
+          <button id="data-tab" role="tab" aria-selected="false" aria-controls="data" tabindex="-1">Run data</button>
+        </div>
+        <a href="channels.html" style="margin-left:auto;margin-right:16px;align-self:center;color:inherit">54 channels</a><button id="method"><svg><use href="#book"/></svg>Method</button>
+      </div>
+      <div class="pane-slot">
+      <div class="folder" id="run-folder">
+      <div id="setup-page" role="tabpanel" aria-labelledby="setup-tab">
+      <form id="setup" novalidate>
+        <div class="fields">
+          <label>Duration (s)<input id="duration" type="number" value="10" min="0" step="any" required></label>
+          <label>Coolant preset<select id="coolant">
+            <option value="2.56">Gas on · Gas-assisted flow</option>
+            <option value="1.31">Gas off · Natural flow</option>
+            <option value="0">No coolant</option>
+            <option value="custom" disabled>Custom</option>
+          </select></label>
+          <label>Mass flow (kg/s)<input id="flow" type="number" value="2.56" min="0" step="any" required></label>
+        </div>
+        <p id="flow-note" hidden></p>
+        <div class="power-row">
+        <dl id="allocation">
+          <div><dt>Powered pins</dt><dd><span id="count">19</span> <small>/ 19</small></dd></div>
+          <div><dt>Power per pin</dt><dd><span id="per"></span> <small>kW</small></dd></div>
+        </dl>
+        <div class="bar">
+          <button type="button" id="reset-inputs"><svg><use href="#reset"/></svg>Reset inputs</button>
+          <button id="run" class="primary"><svg><use href="#play"/></svg>Run</button>
+        </div>
+        </div>
+        <p id="warning" role="status" hidden></p>
+        <p id="invalid" role="alert" hidden></p>
+      </form>
+
+      <section id="results" aria-label="Completed run">
+        <div class="bar">
+          <h2>Temperature</h2>
+          <select id="plot-kind" aria-label="Temperature plot">
+            <option value="wall">Pin walls</option>
+            <option value="coolant">Coolant</option>
+            <option value="both">Walls &amp; coolant</option>
+          </select>
+          <details id="filter">
+            <summary><span id="filter-label">All pins</span><svg class="chev"><use href="#down"/></svg></summary>
+            <div>
+              <strong>Wall traces</strong>
+              <div class="quick"><button id="all">All pins</button><button id="only3">Pin 3 only</button></div>
+              <div id="trace-ids"></div>
+              <p>Equal traces share a line.</p>
+            </div>
+          </details>
+          <div class="downloads">
+            <button id="svg-save" aria-label="Download plot as SVG">SVG</button>
+            <button id="print" aria-label="Print plot or save as PDF" title="Print plot or save as PDF">PDF</button>
+          </div>
+        </div>
+        <div class="pending" role="status" hidden>Inputs changed. Run to update.</div>
+        <div id="plot-area">
+          <svg id="chart-svg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Calculated temperature versus time"></svg>
+          <div id="legend" role="tooltip"></div>
+        </div>
+      </section>
+
+      </div>
+      <section id="data" role="tabpanel" aria-labelledby="data-tab" hidden>
+        <div class="bar">
+          <h2>Run history</h2>
+          <select id="history-pin" aria-label="Pin history" hidden></select>
+          <button id="csv"><svg><use href="#save"/></svg><span>Bundle CSV</span></button>
+          <button id="data-wide" class="icon" aria-controls="run-folder" aria-label="Expand run data" title="Expand run data" aria-pressed="false"><svg><use href="#expand"/></svg></button>
+        </div>
+        <div class="status" role="status"><strong class="pending" hidden>Inputs changed. Run to update. </strong><span class="snapshot"></span></div>
+        <div id="tables" role="group" aria-label="Data section">
+          <button data-table="bundle" aria-pressed="true">Power &amp; energy</button>
+          <button data-table="rods" aria-pressed="false">Pin history</button>
+          <button data-table="settings" aria-pressed="false">Settings &amp; sources</button>
+        </div>
+        <div id="pages" hidden><button id="earlier">Previous</button><span id="page-info"></span><button id="later">Next</button></div>
+        <div id="readings" tabindex="0" role="region" aria-label="Run readings"></div>
+      </section>
+        <div class="timeline">
+          <label for="time">Time</label>
+          <input type="range" id="time" min="0" step="1" aria-label="Sample time" aria-describedby="legend">
+          <output id="clock" for="time"></output>
+        </div>
+      </div>
+      </div>
+    </div>
+  </div>
+</main>
+<div id="print-figure"></div>
+<dialog id="method-dialog" aria-labelledby="method-title">
+  <form method="dialog"><button class="icon" title="Close" aria-label="Close"><svg><use href="#close"/></svg></button></form>
+  <h2 id="method-title">Active-section model</h2>
+  <p>Switch pins in Detail. Run applies the outages at zero seconds and holds the settings fixed. Surviving pins share 30 kW equally. With all pins off, the electrical input is zero.</p>
+  <p>Each heated pin has one average wall temperature and an estimated heat capacity of 67 J/K. The model assigns 90% of input to the active length. The balance lies outside this section or remains unaccounted for.</p>
+  <p>Flowing cases start at all-on equilibrium. All pins exchange heat with one mixed stream at a fixed 231.3 °C inlet. Outside the reference range, the starting temperature and heat-transfer coefficient use the nearest reference. The new flow takes effect immediately.</p>
+  <p>At the reference flows, equal sharing keeps the outlet steady while powered and unpowered walls separate. Equal powers give overlapping traces. This approximation cannot resolve hot spots, axial profiles or full-loop dynamics.</p>
+  <p>Zero flow means dry heating from 25 °C with no heat losses. Stationary liquid is outside the model. These are hypothetical calculations. Actual electrical ratings and independent control remain unverified.</p>
+  <h3>Reading the drawings</h3>
+  <p>Detail shortens the rods and illustrates two spacer turns. Full FPS uses true proportions unless representative mode is active. Pin 3 labels show heights. Probe markers indicate locations only.</p>
+  <p>See <a href="https://doi.org/10.1016/j.nucengdes.2018.12.024" target="_blank" rel="noopener">Marinari et al. (2019), Tables 2–5</a> and <a href="MODEL.md" target="_blank" rel="noopener">model notes</a>.</p>
+</dialog>
+</body>
+</html>

@@ -1,0 +1,45 @@
+OpenModelica | 19-pin heater models
+
+Each .mo file is independent. Open one file in OMEdit and simulate with its
+experiment settings. In Firefox, paste the whole file into the model editor at
+https://playground.openmodelica.org/1.28/simulator/index.html
+after the example finishes loading, then select Run.
+
+Heater19          Normalized electrical comparison
+NACIE19           Fixed resistance at 300 degC
+NACIEthermal      Prescribed temperature and interpolated resistance
+Coupled19         Lumped thermal response with specified inlet and flow
+PinField          Three axial cells per pin and animated 3D geometry
+FullLoop19        Dynamic primary flow, gas lift and water heat exchanger
+
+PinField requires the Modelica Standard Library. For desktop 3D use OMEdit's
+animation simulation option. In the five-failure block compare 438 and 478 s.
+
+FullLoop19 has nZ=12 axial cells per pin. Neighbours exchange heat by flow-driven
+mixing (0.0655 per 0.2 m) and 13 W/(m K) of conduction, fitted to ADP06 and ADP10.
+Edge flow runs clockwise around the outer pins. Cell j holds values at height j*0.6/nZ m, so
+T[i,6] is at 300 mm. For ADP06 set nFailed=12 and trip=-2500.
+The web simulator may keep the previous model's stop time. Check that it is
+6500 s in the simulation settings before you run.
+
+FullLoop19 uses one fault count per run. Set nFailed to 0 for the intact case,
+then 1 through 19. Run each count with compensate=false for fixed voltage and
+true for a 30 kW target subject to limits. Change the parameter declarations
+at the top of the source if your interface does not offer overrides.
+The default fault occurs at 2300 s. Gas lift starts ramping down at 2500 s.
+Compare the same times in both runs through 6500 s. The failure order is
+8 through 19, then 2 through 7, then 1. To change it, rank[i] gives the
+failure number of pin i. Each number from 1 to 19 must appear once.
+
+Plot V (V), totalCurrent (A), totalPower (electrical kW), removal (net LBE
+enthalpy rise in kW), waterRemoved (kW), flowTotal (kg/s), peak (hottest
+wall cell in degC), R[i] (ohm), I[i] (A), T[i,j] and B[i,j] (wall and
+coolant degC at pin i and axial cell j). The active region receives 90%
+of Joule power. With all pins open no electrical heat can be restored.
+
+These are reduced-order research estimates. The loop uses fitted parameters
+and area-weighted local flow. Resistance is clamped above 550 degC. Check
+aboveCurve before interpreting hotspots. Extreme cases can terminate at the
+numerical domain boundary. The 1300 degC cutoff is a solver guard only.
+The current FullLoop19 was checked in the browser against loop.py for five
+failures with compensation: within 0.2 degC and 0.003 kg/s at all times compared.

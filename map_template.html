@@ -1,0 +1,54 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NACIE-UP | Pin temperature maps</title>
+<style>
+*{box-sizing:border-box}body{font:16px/1.4 'Segoe UI',sans-serif;color:#142e40;background:#f3f6f7;margin:0}main{max-width:1240px;margin:auto;padding:24px 32px}
+header,.controls,.key,.line{display:flex;align-items:center;gap:18px;flex-wrap:wrap;justify-content:space-between}
+small{font-weight:700;letter-spacing:1.7px;color:#146064}h1{font-size:30px;margin:4px 0 12px}h2{margin:0;font-size:21px}
+.controls{background:#e4ecee;padding:12px 18px;border-radius:10px;margin-bottom:14px}select{padding:6px 9px;border:1px solid #94aeb9;background:white;border-radius:6px;font:inherit;color:inherit}label{display:flex;gap:10px;align-items:center;font-weight:600}
+input{accent-color:#126a73;width:clamp(110px,18vw,290px)}.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}article{background:white;padding:15px 20px 10px;border-radius:14px;border:1px solid #dce5e8}
+svg{display:block;width:100%;max-height:410px;margin:auto}g{cursor:pointer}g:hover circle,g:focus circle{stroke:#000;stroke-width:3}
+.line{gap:6px}strong{font-size:19px}footer,.key{margin-top:12px}.key{font-size:14px}.bar{width:clamp(200px,36vw,490px);height:11px;border-radius:5px}.nums{display:flex;justify-content:space-between}#detail{margin-top:14px;font-size:16px}#warn{font-weight:700;color:#963415}p{margin:4px 0}#caption{font-size:14px;color:#405767}
+@media(max-width:780px){main{padding:12px}.pair{grid-template-columns:1fr}article{padding:12px}.controls{gap:8px}h1{font-size:24px}}
+</style>
+<main><header><div><small>NACIE-UP &nbsp; / &nbsp; OPENMODELICA</small><h1>Pin temperatures before and after compensation</h1></div><small>19 PINS &nbsp; · &nbsp; 2.56 kg/s LBE</small></header>
+<div class="controls"><label>Open pins <output id="count"></output><input id="fail" type="range" min="0" max="19" value="5"></label>
+<label>Section<select id="level"><option>Lower third</option><option>Middle third</option><option selected>Upper third</option></select></label>
+<label>Temperature<select id="kind"><option value="T">Pin wall</option><option value="B">Local coolant</option></select></label></div>
+<div class="pair"><article id="before"></article><article id="after"></article></div>
+<div class="key"><div><div class="bar" id="scale"></div><div class="nums" id="ticks"></div></div><span>Dashed rim = open circuit</span><span>Double rim = hottest cell in view</span></div>
+<div id="detail" aria-live="polite"></div><div id="warn"></div>
+<p id="caption">Cells show pin ID and temperature in °C. Flow is apportioned by local free area. Values are section averages, not peak surface measurements.</p>
+</main>
+<script>
+const data=SNAPSHOTS;
+const el=id=>document.getElementById(id),fail=el('fail'),level=el('level'),kind=el('kind')
+let chosen=1;
+const colors=[[47,90,150],[112,185,207],[255,227,148],[241,143,66],[175,41,43]]
+function rgb(v){return 'rgb('+v.join(',')+')'}
+function draw(){
+ const n=+fail.value,j=level.selectedIndex,k=kind.value,pair=data.slice(2*n,2*n+2)
+ el('count').value=n+' / 19'
+ const max=pair[1].peak>400?560:400
+ el('scale').style.background='linear-gradient(to right,'+colors.map(rgb).join(',')+')'
+ el('ticks').innerHTML=colors.map((c,i)=>'<span>'+(240+(max-240)*i/4)+(i==4?' °C':'')+'</span>').join('')
+ el('warn').textContent=pair[1].peak>550?'Compensated case exceeds 550 °C. Resistance is clamped and colours saturate at 560 °C. Treat values as out of range.':''
+ pair.forEach((d,m)=>{
+ const vals=d.pins.map(p=>p[k][j]),hi=Math.max(...vals)
+ const svg=d.pins.map((p,i)=>{
+ const v=vals[i],z=Math.max(0,Math.min(4,(v-240)*4/(max-240))),b=Math.min(3,Math.floor(z)),c=colors[b].map((a,u)=>Math.round(a+(z-b)*(colors[b+1][u]-a)))
+ const ink=c[1]<125?'white':'#112839'
+ return `<g tabindex="0" role="button" data-pin="${p.i}" aria-label="Pin ${p.i} at ${v.toFixed(1)} degrees" transform="translate(${p.x*10},${-p.y*10})">
+ ${hi-v<.05&&n<19?'<circle r="40" stroke="#152f40" stroke-width="2.5" fill="none"/>':''}
+ <circle r="35" fill="${rgb(c)}" stroke="${p.off?'#142e40':rgb(c)}" stroke-width="${p.off?2.5:1}" stroke-dasharray="${p.off?'5 4':'none'}"/>
+ <text y="-6" font-size="14" fill="${ink}" text-anchor="middle">P${p.i}</text><text y="16" font-size="18" font-weight="700" fill="${ink}" text-anchor="middle">${v.toFixed(1)}</text></g>`
+ }).join('')
+ el(m?'after':'before').innerHTML=`<div class="line"><h2>${m?'After · capped compensation':'Before · fixed voltage'}</h2><strong>${d.power.toFixed(2)} kW</strong></div>
+ <svg viewBox="-233 -202 466 404"><path d="M-227 0L-113.5 -196.7H113.5L227 0L113.5 196.7H-113.5Z" fill="#f4f7f8" stroke="#aec0c9" stroke-width="2"/>${svg}</svg>
+ <div class="line"><b>Highest shown &nbsp; ${hi.toFixed(1)} °C</b><span>Outlet &nbsp; ${d.outlet.toFixed(1)} °C</span><span>${d.V.toFixed(2)} V</span></div>`
+ })
+ function inspect(i){chosen=i;const [p,q]=pair.map(d=>d.pins[i-1]);el('detail').innerHTML=`<b>Pin ${i} · ${p.off?'open':'active'}</b> &nbsp; | &nbsp; Estimated flow ${p.flow.toFixed(3)} kg/s &nbsp; | &nbsp; Wall ${p.T[j].toFixed(1)} → ${q.T[j].toFixed(1)} °C &nbsp; | &nbsp; Current ${p.I.toFixed(2)} → ${q.I.toFixed(2)} A`}
+ document.querySelectorAll('g').forEach(g=>{g.onclick=g.onfocus=()=>inspect(+g.dataset.pin);g.onkeydown=e=>{if(e.key==='Enter')g.onclick()}})
+ inspect(chosen)
+}
+fail.oninput=kind.onchange=level.onchange=draw;draw()
+</script></html>

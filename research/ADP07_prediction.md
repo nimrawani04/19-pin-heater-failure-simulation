@@ -1,5 +1,25 @@
 # ADP07 blind prediction
 
+## Result, scored 24 December 2026: both models pass
+
+Mean error, °C | Gas on | Gas off | Hottest sensor at the peak
+---|---|---|---
+Limit | 15 | 23 | 30
+19 cells | **10.4** | **15.1** | +9 (551 against 542)
+54 channels | **9.9** | **14.2** | −2 (540 against 542)
+Best of 11 published codes | 12.6 | 17.8 | –
+19 cells, no edge flow | 12.3 | 19.3 | +36, fails
+19 cells, edge flow reversed | 16.6 | 26.1 | −6, fails
+
+51 sensors, read from ENEA LP2-153 Figs. 42–45 to about 1 °C (nacie_python/reference/adp07_measured.csv). Run nacie_python/score_adp07.py to repeat it. The published codes were scored on all sensors, including S5, which ENEA does not plot, so that row is only a guide.
+
+* **The wires do turn clockwise on the sensor map.** The reversed cases fail and miss single sensors by over 100 °C.
+* **Heat spreads too easily in the models.** With gas off, S2 on the hot side is 12–13 °C too cold on average and S22 on the cold side 23–26 °C too hot. The largest single error is 56 °C, on the cold side.
+* **The hottest place is only roughly right.** The models put it on the surface of pin 9 or pin 1. It was the coolant in S2, close to pins 2 and 7.
+* **Flow shifting to hot channels would not fix this.** It would cool the hot side, which is already too cold.
+
+No constant was changed after the plots were opened. Everything below was written before.
+
 Locked 24 December 2026, 14:45 UTC, before the measured ADP07 plots were opened.
 
 ADP07 heats nine pins on one side of the bundle (1, 2, 6–9, 17–19) at 38 kW. Gas lift stops at time zero. It tests what ADP06 and ADP10 cannot: how heat crosses the bundle from a hot side to a cold side.
@@ -76,7 +96,7 @@ The remark on S26 and S33 also fits clockwise better than anticlockwise. The dir
 
 Not opened: ENEA LP2-153 PDF pages 34–37 (Figs. 40–45), FR26-521 pages 7–9 figures, FR26-530 pages 5–8 figures.
 
-## Proposed pass limits, to be agreed before opening the plots
+## Pass limits, agreed 24 December 2026, 17:41 UTC, before the plots were opened
 
 1. Mean absolute error over all readable sensors at most 15 °C with gas on and 23 °C with gas off. That is the median of the 11 published subchannel codes (15.4 and 22.9 °C).
 2. Hottest sensor at the peak within 30 °C.

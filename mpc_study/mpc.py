@@ -7,6 +7,7 @@ from study import Governor, root, CELLS, MIXING, SIZE
 from nacie import DEFAULT_ORDER
 from loop import Loop, AxialBundle
 warm={}
+SETTLED=1e-6   # C per second below which MPC reuses its last command
 class Actuator(AxialBundle):
     cap=100.
     def circuit(self,y,opened,regulated):
@@ -111,13 +112,13 @@ def run(task):
                 cmd=gov.circuit(obj.y,off,True)[0]
             elif mode=='mpc' and k%n==0 and f<19:
                 # Update every second. Reuse solution at a stationary equilibrium.
-                if k==-200*n or -1<=t<=25 or max(abs(x-y) for x,y in zip(last,obj.y))>1e-6 or abs(obj.m-lastm)>1e-9:
+                if k==-200*n or -1<=t<=25 or max(abs(x-y) for x,y in zip(last,obj.y))>SETTLED or abs(obj.m-lastm)>1e-9:
                     cmd,infeasible=optimize(obj,queue,k,n,off)
                     blocked+=int(infeasible)
                     last,lastm=obj.y,obj.m
             elif mode=='mpc_corrected' and k%n==0 and f<19:
                 # Stop solving only after a full look-ahead without a state change.
-                if last is None or -1<=t<=25 or max(abs(x-y) for x,y in zip(last,obj.y))>1e-6 or abs(obj.m-lastm)>1e-9:
+                if last is None or -1<=t<=25 or max(abs(x-y) for x,y in zip(last,obj.y))>SETTLED or abs(obj.m-lastm)>1e-9:
                     quiet=0
                     last,lastm=obj.y,obj.m
                 else: quiet+=1

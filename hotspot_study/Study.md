@@ -1,6 +1,6 @@
 # Temperature-constrained compensation for a 19-pin heater
 
-> **These results use the earlier version of the loop model.** It has since been corrected in nacie_python and gives lower temperatures after gas shutdown. Rerun this study before using its numbers.
+> **These results use the earlier version of the loop model.** It has since been corrected in nacie_python and gives lower temperatures after gas shutdown. Use the rerun on the 54-channel model instead: [results](../nacie_python/control54_results/README.md).
 
 ## Finding
 

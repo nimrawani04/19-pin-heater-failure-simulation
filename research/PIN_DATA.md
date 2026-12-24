@@ -1,6 +1,6 @@
 # NACIE-UP 6.55 mm heater pin: sourced data
 
-Compiled 24 December 2026. Each value is marked **Published**, **Calculated** (from published values) or **Similar** (from a comparable heater, not this pin). No model code has been changed.
+Compiled 24 December 2026. Each value is marked **Published**, **Calculated** (from published values) or **Similar** (from a comparable heater, not this pin). The 54-channel model uses these values.
 
 ## Construction
 
@@ -47,7 +47,7 @@ Calculated as the sum of volume × density × specific heat.
 | 327 °C | 44.0 | **69.6 to 71.5** |
 | 527 °C | 44.7 | 74.3 to 76.6 |
 
-**Suggested value: 70 J/K, tested at 65 and 75.** At 80% packing it would be about 67 J/K at 327 °C. The model now uses 80 and Sim uses 67. The spacer wire adds about 6 J/K and is not included.
+**Suggested value: 70 J/K, tested at 65 and 75.** At 80% packing it would be about 67 J/K at 327 °C. channels.py uses 70. loop.py still uses 80 and Sim 67. The spacer wire adds about 6 J/K and is not included.
 
 ## Electrical data
 

@@ -607,25 +607,34 @@
     }
     parts.push("</g>");
     if((pinSensors || document.body.classList.contains("pin-info")) && focus===1 && !moving){
-      parts.push(pinReadings({radial,yaw,fit,height,c,s,projectPoint}));
+      parts.push(pinReadings({radial,yaw,height,c,projectPoint}));
     }
     const html=parts.join("");
     return focus===1 && !moving ? namespaceSVG(html,"solo") : html;
   }
 
-  function pinReadings({radial,yaw,fit,height,c,s,projectPoint}){
-    const axis=pins.find(pin=>pin.id===3);
-    return [54,60,66].map(index=>{
-      const probe=sensors[index];
-      const local=project((probe.x-axis.x)*radial,(probe.y-axis.y)*radial,yaw);
-      const {x,y}=projectPoint(local.u,height*(1-probe.z/dimensions.heated),local.depth);
-      const marker=pinSensors?ellipse(x,y,4.5,4.5,"#ff632e",ink,1.2):"";
-      if(!document.body.classList.contains("pin-info")) return marker;
-      const row=263+(60-index)*23;
-      const name=({54:"A",60:"B",66:"C"})[index];
-      return line(xy(x,y)+" "+xy(387,row)+" "+xy(403,row),"#76767a",1)+marker+
-        `<text x="411" y="${row+6}" font-family="Arial" font-size="18">${name} · ${numbered ? planes[name]+" mm" : byId("pin-"+name).textContent}</text>`;
-    }).join("");
+  // Pin 3 carries 13 wall thermocouples in one line, TC55 to TC67, every 43.66 mm from 38 mm up
+  // (ENEA LP2-108, p. 21). They face the channel between pins 1, 2 and 3.
+  function pinReadings({radial,yaw,height,c,projectPoint}){
+    const axis=pins.find(pin=>pin.id===3),named=document.body.classList.contains("pin-info");
+    const row=sensors.filter(tc=>tc.type==="axial").map(tc=>{
+      const {u,depth}=project((tc.x-axis.x)*radial,(tc.y-axis.y)*radial,yaw);
+      return {tc,behind:depth<0,...projectPoint(u,height*(1-tc.z/dimensions.heated),depth)};
+    });
+    const shown=pinSensors ? row : row.filter(r=>r.tc.plane),small=rod.clientWidth<420;
+    const dots=pinSensors ? row.map(({tc,x,y,behind})=>
+      `<g opacity="${behind?.45:1}">${ellipse(x,y,4.5,4.5,behind?"white":"#ff632e",ink,1.2)}</g>`).join("") : "";
+    // From above, the sensors lie on one point.
+    if(c<.3)return dots;
+    const middle=(shown.length-1)/2,centre=(shown[0].y+shown.at(-1).y)/2,natural=(shown.at(-1).y-shown[0].y)/(shown.length-1);
+    const pitch=Math.sign(natural)*Math.max(19,Math.abs(natural));
+    const text=(x,y,value,anchor="start",weight=400)=>`<text x="${x}" y="${round(y)}" text-anchor="${anchor}" font-size="15" font-weight="${weight}" xml:space="preserve">${value}</text>`;
+    return `<g font-family="Arial" pointer-events="none">`+shown.map(({tc,x,y},i)=>{
+      const at=centre+(i-middle)*pitch,T=pinSensors && live && window.Engine.sensor(live.frame,3,3,tc.z,live.off);
+      return line(xy(x,y)+" "+xy(392,at)+" "+xy(404,at),"#76767a",.8)+
+        (pinSensors ? (small ? text(196,at+5,"TC"+tc.id,"end") : text(411,at+5,"TC"+tc.id))+(live?text(small?520:512,at+5,T.toFixed(1)+" °C","end",600):"") : text(411,at+5,tc.plane))+
+        (named && !(small && pinSensors) ? text(596,at+5,(pinSensors && tc.plane?tc.plane+"  ":"")+tc.z.toFixed(0)+" mm","end") : "");
+    }).join("")+"</g>"+dots;
   }
 
   function sensorLabel(tc) {
@@ -952,7 +961,7 @@
   }
   window.setFrame=next=>{
     live=next;
-    if((stage || level===0) && !single && !pendingFrame)pendingFrame=requestAnimationFrame(render);
+    if((single ? pinSensors : stage || level===0) && !pendingFrame)pendingFrame=requestAnimationFrame(render);
   };
   for(let k=11;k>=0;k--)byId("slice").add(new Option(`Slice ${k+1}`,k));
   byId("slice").onchange=()=>setSlice(+byId("slice").value);

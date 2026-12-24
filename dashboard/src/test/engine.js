@@ -147,6 +147,20 @@
     }
     return {options,frames,residual:sim.check()};
   }
-  window.Engine={run,N,PINS,CH,WALLS,
+  // What a wall thermocouple would read, as readings() in channels.py: the channel it faces, the film
+  // on its pin, and the way from the sensor to the surface. off holds the pins that are dead now.
+  const DEPTH=Math.log(3.275/3.07)/(2*Math.PI*19);   // K per W/m, steel 19 W/(m K)
+  function sensor(f,pin,ch,mm,off){
+    const x=mm/1000/DZ,k=Math.min(Math.floor(x),N-1),liquid=k=>k<0 ? f.inlet : f.T[WALLS+CH*k+ch-1];
+    const gap=k=>{
+      let b=0;
+      for(let i=12*(pin-1);i<12*pin;i+=2)b+=cooling[i+1]*f.T[WALLS+CH*k+cooling[i]];
+      return f.T[(pin-1)*N+k]-b;
+    };
+    const u=Math.max(0,x-1),j=Math.min(Math.floor(u),N-2),film=gap(j)+(u-j)*(gap(j+1)-gap(j));
+    const own=off.includes(pin) ? 0 : f.heat*1000/(PINS-off.length);
+    return liquid(k-1)+(x-k)*(liquid(k)-liquid(k-1))+film+(own-f.heat*1000/PINS)/.6*DEPTH;
+  }
+  window.Engine={run,sensor,N,PINS,CH,WALLS,
     wall:(f,pin,k)=>f.T[(pin-1)*N+k],liquid:(f,ch,k)=>f.T[WALLS+CH*k+ch-1]};
 })();

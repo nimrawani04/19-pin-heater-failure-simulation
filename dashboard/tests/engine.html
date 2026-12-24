@@ -4,6 +4,8 @@
 // Reference from nacie_python/channels.py: pins 8 to 12 fail at -200 s, 30 kW held, gas stops at 0 s.
 // time, flow, inlet, hottest wall, pin 9 and 16 top, S2, S5, S26, S33 top, S22 at 300 mm
 const reference=[[-5.0, 2.56, 231.358, 340.066, 289.647, 324.519, 328.183, 330.984, 315.472, 282.071, 286.357], [10.0, 2.282, 232.578, 346.781, 292.782, 330.027, 335.125, 338.178, 320.729, 284.452, 291.834], [30.0, 1.561, 237.709, 381.814, 311.521, 359.107, 370.498, 374.474, 348.322, 298.898, 316.886], [45.0, 0.985, 247.552, 440.966, 341.883, 407.306, 429.799, 435.649, 393.322, 321.3, 363.726], [60.0, 1.017, 246.389, 470.445, 367.883, 436.369, 458.344, 463.613, 423.705, 345.502, 372.733], [80.0, 1.069, 244.469, 475.863, 379.605, 446.564, 460.169, 464.934, 437.444, 360.636, 369.235], [150.0, 1.216, 237.674, 452.564, 368.809, 428.844, 435.019, 439.258, 422.172, 355.107, 349.469], [300.0, 1.319, 226.486, 423.263, 343.417, 400.018, 406.88, 411.016, 392.197, 330.222, 329.177], [1000.0, 1.31, 219.522, 415.695, 334.953, 391.968, 399.461, 403.6, 383.914, 321.37, 322.168]];
+// TC55 to TC67 along pin 3, from readings() in channels.py for the same run.
+const wires=[[-5.0, 250.538, 258.706, 264.887, 269.969, 275.871, 283.679, 292.423, 299.828, 303.066, 305.35, 310.081, 317.646, 326.426], [60.0, 277.255, 296.118, 310.375, 322.171, 335.626, 353.042, 372.455, 388.184, 395.248, 400.357, 410.233, 425.848, 443.8], [1000.0, 246.922, 261.911, 273.289, 282.755, 293.647, 307.831, 323.725, 337.074, 343.57, 348.623, 357.67, 371.538, 387.682]];
 (async()=>{
   const run=await Engine.run({off:[8,9,10,11,12],fail:-200,gas:false,hold:true,realistic:false,limit:0,end:1000},()=>{});
   let worst=0;
@@ -12,6 +14,10 @@ const reference=[[-5.0, 2.56, 231.358, 340.066, 289.647, 324.519, 328.183, 330.9
     const mine=[f.inlet,f.peak,Engine.wall(f,9,11),Engine.wall(f,16,11),L(2),L(5),L(26),L(33),L(22,5)];
     temperatures.forEach((T,i)=>worst=Math.max(worst,Math.abs(T-mine[i])));
     if(Math.abs(flow-f.flow)>.002)worst=Infinity;
+  }
+  for(const [t,...temperatures] of wires){
+    const f=run.frames.find(f=>f.t===t),off=[8,9,10,11,12];
+    temperatures.forEach((T,i)=>worst=Math.max(worst,Math.abs(T-Engine.sensor(f,3,3,38+i*262/6,t<-200?[]:off))));
   }
   document.getElementById("out").textContent=`${worst<.05 && run.residual<.001 ? "Passed" : "FAILED"}: largest difference ${worst.toFixed(3)} C, energy error ${run.residual.toExponential(1)} W`;
 })();

@@ -12,6 +12,14 @@
     const u=clamp((T-lo)/max(1,hi-lo))*(stops.length-1),i=min(stops.length-2,Math.floor(u));
     return "rgb("+stops[i].map((a,k)=>Math.round(mix(a,stops[i+1][k],u-i)))+")";
   }
+  // One colour easing into another, both as #rrggbb or rgb().
+  const rgb=c=>c[0]==="#" ? [1,3,5].map(i=>parseInt(c.slice(i,i+2),16)) : c.match(/\d+/g).map(Number);
+  function blend(a,b,t){
+    if(t<=0)return a;
+    if(t>=1)return b;
+    const x=rgb(a),y=rgb(b);
+    return "rgb("+x.map((v,i)=>Math.round(mix(v,y[i],t)))+")";
+  }
   const pins=NACIE.pins.map(([x,y])=>[x,-y]);
   const near=(a,b)=>hypot(a[0]-b[0],a[1]-b[1])<1e-6;
   // Liquid outline: the triangle or wedge with the pins cut out as arcs.
@@ -49,7 +57,12 @@
   const circle=(P,x,y,z,r)=>Array.from({length:22},(_,i)=>P(x+r*cos(i*PI/11),y+r*sin(i*PI/11),z));
 
   // One slice as a solid. detail draws the channels, apart moves them away from the centre.
-  function slab(P,o,k,height,{detail,apart=0,interactive=false,label=0,width=.7}){
+  // dress: how far each part has taken on the look of the assembly, spreading from the centre.
+  // reveal: how far each part has appeared, by its place.
+  function slab(P,o,k,height,{detail,apart=0,interactive=false,label=0,width=.7,dress=0,reveal=null}){
+    const worn=(x,y)=>dress && (t=>t*t*(3-2*t))(clamp(dress*1.9-hypot(x,y)/CORNER*.9));
+    const there=(x,y)=>reveal ? n1(reveal(x,y)) : 1;
+    const veil=a=>a<1 ? ` opacity="${a}"` : "";
     const {frame,range,azimuth,elevation,picked}=o,s=sin(elevation),up=s>=0,out=[];
     const face=up?height:0;
     const spread=1+apart*.55;
@@ -79,13 +92,18 @@
       return out.join("");
     }
     for(const c of channels)if(c.wall && facing(...c.wall)){
-      const [a,b]=c.wall;
-      out.push(shape([P(...a,0),P(...b,0),P(...b,height),P(...a,height)],tint(T(c.id,k),range),width));
+      const [a,b]=c.wall,seen=there(...c.centre);
+      if(seen)out.push(shape([P(...a,0),P(...b,0),P(...b,height),P(...a,height)],blend(tint(T(c.id,k),range),"#dedfe2",dress),width,veil(seen)));
     }
     if(!detail){
       const mean=channels.reduce((t,c)=>t+T(c.id,k)*NACIE.model.share[c.id-1],0);
       out.push(shape(Array.from({length:6},(_,i)=>P(CORNER*cos(i*PI/3),CORNER*sin(i*PI/3),face)),tint(mean,range),width));
       return out.join("");
+    }
+    if(dress){
+      // The wrapper closes round the bundle.
+      const hex=r=>Array.from({length:6},(_,i)=>P(r*cos(i*PI/3),r*sin(i*PI/3),face)),rim=worn(CORNER*.95,0);
+      out.push(shape(hex(24.79),"#fff",1.6,`opacity="${n1(rim)}"`),shape(hex(23.55),"#47484e",1.3,`opacity="${n1(rim)}"`));
     }
     for(const c of channels)out.push(top(c));
     pins.forEach((p,i)=>out.push(rod(i,...p,0)));
@@ -94,12 +112,18 @@
     function top(c){
       const dx=c.centre[0]*(spread-1),dy=c.centre[1]*(spread-1);
       const on=interactive && picked?.channel===c.id;
-      return shape(c.outline.map(p=>P(p[0]+dx,p[1]+dy,face)),tint(T(c.id,k),range),on?2.6:width,interactive?`data-channel="${c.id}"`:"");
+      const d=worn(...c.centre),seen=there(...c.centre);
+      if(!seen)return "";
+      return shape(c.outline.map(p=>P(p[0]+dx,p[1]+dy,face)),blend(tint(T(c.id,k),range),"#47484e",d),on?2.6:width,
+        (interactive?`data-channel="${c.id}"`:"")+(d?` stroke-opacity="${n1(1-d)}"`:"")+veil(seen));
     }
     function rod(i,x,y,lift){
       const id=i+1,wall=Engine.wall(frame,id,k),off=o.off.includes(id);
       const on=interactive && picked?.pin===id;
-      let html=interactive?`<g data-cell="${id}">`:"";
+      const d=worn(x,y),seen=there(x,y);
+      if(!seen)return "";
+      if(d)return dressed(id,x,y,d,wall,off);
+      let html=interactive?`<g data-cell="${id}">`:seen<1?`<g opacity="${seen}">`:"";
       if(lift && abs(s)<.999){
         const a=circle(P,x,y,face+(up?lift:-lift),R);
         const left=a.reduce((m,p)=>p[0]<m[0]?p:m),right=a.reduce((m,p)=>p[0]>m[0]?p:m);
@@ -115,8 +139,28 @@
         const w=wireAngle(k);
         html+=shape(circle(P,x+(R+.9)*cos(w),y+(R+.9)*sin(w),face,.875),"#cacbd0",.8,'pointer-events="none" opacity="'+n1(label)+'"');
       }
-      return html+(interactive?"</g>":"");
+      return html+(interactive || seen<1?"</g>":"");
     }
+    // A pin on its way from its temperature to the cap, wire and number of the assembly.
+    function dressed(id,x,y,d,wall,off){
+      const on=o.powered(id),warm=tint(wall,range),late=clamp(d*1.7-.7),[tx,ty]=P(x,y,face);
+      let html=shape(circle(P,x,y,face,R),blend(warm,on?"#ff8f62":"#fafafa",d),mix(width*1.4,1.56,d),off?'stroke-dasharray="3 2"':"");
+      if(off)html+=shape(circle(P,x,y,face,R),"none",1.56,`stroke-opacity="${n1(d)}"`);
+      html+=shape(circle(P,x,y,face,R*.865),blend(warm,on?"#ff6733":"#dfdfe2",d),1.1,`stroke-opacity="${n1(d)}"`)
+        +shape(circle(P,x+R+.875,y,face,.875),"#d6d6d8",1.3,`opacity="${n1(d)}"`);
+      const ink_=late*clamp((abs(s)-.55)/.3);
+      if(ink_>0 && !o.quiet)html+=text(tx,ty+7.5,id,"middle",22.1,`opacity="${n1(ink_)}"`);
+      else if(ink_>0 && !on){
+        const e=1.515,line=(a,b)=>`M${P(x-e,y+a*e,face).slice(0,2).map(n1)}L${P(x+e,y+b*e,face).slice(0,2).map(n1)}`;
+        html+=`<path d="${line(-1,1)}${line(1,-1)}" stroke="${ink}" stroke-width="1.95" fill="none" opacity="${n1(ink_)}"/>`;
+      }
+      return html;
+    }
+  }
+  // The open slice laid round one point of the drawing, for the move between a pin and its channels.
+  function sheet(o,[x,y],scale,thick,reveal){
+    const view=camera(o)(x,y,scale,1);
+    return `<g font-family="Arial, sans-serif" stroke-linejoin="round">${defs}${slab((a,b,h)=>view(a,b,h-thick),o,o.slice,thick,{detail:true,label:o.quiet?0:1,width:1,reveal})}</g>`;
   }
 
   function key([lo,hi]){
@@ -127,13 +171,17 @@
 
   // open: the chosen slice leaves the stack. focus: it fills the plate.
   function stack(o){
-    const {slice,focus=0,open=1,near=0,plate=9.8,exploded,annotated,frame,range}=o,view=camera(o),s=sin(o.elevation),c=cos(o.elevation),out=[];
+    const {slice,focus=0,open=1,near=0,dress=0,plate=9.8,quiet=false,exploded,annotated,frame,range}=o,view=camera(o),s=sin(o.elevation),c=cos(o.elevation),out=[];
     const column=mix(1,0,clamp(focus*1.7));
     const scale=mix(exploded?2.3:2.9,plate,near),height=exploded?9:29,gap=exploded?33:5;
     const total=N*height+(N-1)*gap,rise=1;
+    // Where the tracers of flow.js go: up the sides of the stack and across the open slice.
+    const seen=stack.view={slice,wire:wireAngle(slice),column:null,open:null,facing:n=>(n[0]*sin(o.azimuth)+n[1]*cos(o.azimuth))*c};
     if(column>0){
       const cx=mix(300,166,open),cy=262;
       out.push(`<g opacity="${n1(column)}">`);
+      const base=view(cx,cy,scale,rise);
+      seen.column=(x,y,z)=>base(x,y,min(total,z/50*(height+gap))-total/2);
       const order=[...Array(N).keys()];
       if(s<0)order.reverse();
       for(const k of order){
@@ -141,7 +189,7 @@
         const P=(x,y,h)=>P0(x,y,z+h);
         if(k===slice && open>.02){
           out.push(shape(Array.from({length:6},(_,i)=>P(CORNER*cos(i*PI/3),CORNER*sin(i*PI/3),height/2)),"none",.8,'stroke-dasharray="4 4" stroke-opacity=".6"'));
-        }else out.push(`<g data-slice="${k}"><title>Slice ${k+1}</title>`,slab(P,o,k,height,{detail:exploded || k===(s<0?0:N-1),width:.55}),"</g>");
+        }else out.push(`<g data-slice="${k}"><title>Slice ${k+1}</title>`,slab(P,o,k,height,{detail:exploded || k===(s<0?0:N-1),width:.55,dress}),"</g>");
       }
       if(annotated && c>.3 && column>.5){
         const P0=view(cx,cy,scale,rise);
@@ -161,8 +209,9 @@
       const cx=mix(mix(from[0],438,open),300,focus),cy=mix(mix(from[1],262,open),263,focus);
       const thick=mix(mix(height,30,open),exploded?38:58,focus);
       const base=view(cx,cy,size,1),P=(x,y,h)=>base(x,y,h-thick/2);
+      seen.open=(x,y,share)=>P(x,y,share===undefined ? (s>=0?thick:0) : share*thick);
       if(column>.3 && cx-size*CORNER>from[0]+60)out.push(`<path d="M${n1(from[0]+60)} ${n1(from[1])}L${n1(cx-size*CORNER)} ${n1(cy)}" stroke="#95959b" stroke-dasharray="5 5" fill="none"/>`);
-      out.push(`<g ${focus?"":`data-open-slice="true"`}>`,slab(P,o,slice,thick,{detail:true,label:clamp((focus-.7)/.3),apart:exploded && focus===1?1:0,interactive:focus===1,width:mix(.6,1,focus)}),"</g>");
+      out.push(`<g ${focus?"":`data-open-slice="true"`}>`,slab(P,o,slice,thick,{detail:true,label:quiet?0:clamp((focus-.7)/.3),apart:exploded && focus===1?1:0,interactive:focus===1,width:mix(.6,1,focus)}),"</g>");
       if(o.sideways && focus===1 && !exploded)out.push(sideways(P,slice,thick,s));
       if(annotated && focus<.5)out.push(text(cx,cy+size*APOTHEM*max(.35,abs(s))+thick/2*c+34,`Slice ${slice+1} · ${slice*50}–${slice*50+50} mm`,"middle",15));
     }
@@ -176,7 +225,7 @@
         }
       }
     }
-    return `<g font-family="Arial, sans-serif" stroke-linejoin="round">${defs}${out.join("")}${key(range)}</g>`;
+    return `<g font-family="Arial, sans-serif" stroke-linejoin="round">${defs}${out.join("")}<g opacity="${n1(1-dress)}">${key(range)}</g></g>`;
   }
   // Wire-driven flow through every gap. Length follows the calculated speed.
   function sideways(P,k,thick,s){
@@ -217,5 +266,5 @@
     });
     return `<g font-family="Arial, sans-serif" stroke-linejoin="round">${defs}${out.join("")}</g>`;
   }
-  window.Slices={stack,pinLayers,tint,key,channels,stops};
+  window.Slices={stack,sheet,pinLayers,tint,key,channels,stops};
 })();

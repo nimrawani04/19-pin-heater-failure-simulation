@@ -15,6 +15,7 @@
   <script src="src/test/slices.js" defer></script>
   <script src="src/test/loop.js" defer></script>
   <script src="src/viewer/zoom.js" defer></script>
+  <script src="src/test/flow.js" defer></script>
   <script src="src/test/bundle.js" defer></script>
   <script src="src/test/plot.js" defer></script>
   <script src="src/test/panel.js" defer></script>
@@ -75,6 +76,7 @@
         <div id="navigation" role="group" aria-label="Viewport navigation">
           <button id="projection" type="button" aria-pressed="false" aria-label="Perspective" title="Switch to perspective"><svg viewBox="0 0 24 24"><path d="M3 4l18 4v8L3 20zM9 6v12M15 7v10M3 12h18"/></svg></button>
           <button id="nav-grid" aria-label="Reference grid" title="Reference grid" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M6 5h12l4 14H2ZM10 5 9 19M14 5l1 14M5 9h14M4 14h16"/></svg></button>
+          <button id="flow" class="icon" aria-label="Coolant flow" title="Coolant flow" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 7c3-4 6-4 10 0s7 4 10 0M2 13c3-4 6-4 10 0s7 4 10 0M2 19c3-4 6-4 10 0s7 4 10 0"/></svg></button>
           <button id="probes" class="icon" aria-label="Sensors" title="Sensors" aria-pressed="false" aria-controls="sensor-tools"><svg viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
         <button class="pin-only icon" id="pin-width" aria-pressed="false" aria-label="Enlarge pin width tenfold" title="Enlarge pin width tenfold"><svg viewBox="0 0 24 24"><path d="M2 12h20M7 7l-5 5 5 5m10-10 5 5-5 5"/></svg></button>
           <button id="compact" hidden class="icon" aria-pressed="false" aria-label="Representative FPS" title="Representative FPS"><svg viewBox="0 0 24 24"><path d="M2 12h20M7 7l-5 5 5 5m10-10 5 5-5 5"/></svg></button>
@@ -93,6 +95,7 @@
 
         <svg id="bundle-svg" data-numbered xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 525" role="group" tabindex="0" aria-label="Wire-spaced bundle. Click a pin to switch it. Drag to rotate or use the arrow keys."></svg>
         <svg id="pin-rod" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 525" role="img" tabindex="0" aria-label="Pin 3. Middle-drag horizontally to spin and vertically to tilt. Arrow keys also rotate."></svg>
+        <canvas id="coolant" aria-hidden="true"></canvas>
         <span id="read-pin" hidden></span>
       </div>
       <div id="sensor-tools" hidden>
@@ -222,6 +225,7 @@
   <h3>Fitted to ADP10 and ADP06</h3>
   <p>Conduction between channels, wire push, wire angle and the 40 s fade of the gas lift. ADP07 was predicted before its data were opened.</p>
   <p>Realistic response limits the rise in power per pin to 10% of its earlier value per minute. The supply delay is unknown and left out.</p>
+  <p>Coolant flow shows the calculated upward, sideways and edge speeds. The curve around each pin is drawn, not calculated.</p>
   <p>Slice height, pipe fittings and probe positions in the drawings are not to scale. See <a href="../research/ASSUMPTIONS.md" target="_blank" rel="noopener">all assumptions</a>.</p>
 </dialog>
 </body>

@@ -4,6 +4,8 @@
 #figure .zoom-rail button { width:58px }
 #figure .drawing { --rail:76px }
 .zoom-copy { z-index:0 }
+#coolant { position:absolute; inset:0 auto auto 0; width:calc(100% - var(--rail)); height:100%; pointer-events:none; opacity:0 }
+@media print { #coolant { display:none } }
 #bundle-svg :is([data-slice],[data-open-slice],[data-channel],[data-cell]) { cursor:pointer }
 #bundle-svg :is([data-slice],[data-open-slice]):hover path { stroke-width:1.4 }
 #bundle-svg :is([data-channel]):hover { stroke-width:2.2 }

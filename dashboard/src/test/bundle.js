@@ -20,7 +20,11 @@
   let stage=0,slice=11,picked=null,sideways=false,live=null,flight=0;
   // open: the slice has left the stack. focus: it fills the plate. near: drawn at the size of the assembly.
   let motion={open:1,focus:0,near:0};
-  let plate=9.8,settle=null;
+  let plate=9.8,settle=null,assemblyFlow=null;
+  // While a pin and its channels change places, only pin 3 is drawn and its end is measured.
+  let solo=false,pinEnd=null;
+  const powered=id=>result.powersKW[id-1]>0;
+  let flowing=!matchMedia("(prefers-reduced-motion: reduce)").matches;
   const position=()=>single?PIN:stage||level;
   let exploded=false,compact=false;
   let single = false, pinSensors = false;
@@ -214,9 +218,9 @@
     if(single) {
       rod.innerHTML=exploded ? window.Slices.pinLayers({azimuth,elevation,perspective,annotated}) : renderAssembly(3);
     } else if(stage) {
-      if(live)svg.innerHTML=window.Slices.stack({azimuth,elevation,perspective,annotated,exploded,slice,picked,sideways,plate,...live,...motion});
+      if(live)svg.innerHTML=window.Slices.stack({azimuth,elevation,perspective,annotated,exploded,slice,picked,sideways,plate,quiet,powered,...live,...motion});
     } else if(level === 0) {
-      svg.innerHTML=window.drawLoop({azimuth,elevation,activeCount:result.activeCount,annotated,exploded,perspective,state:live?.loop});
+      svg.innerHTML=window.drawLoop({azimuth,elevation,activeCount:result.activeCount,annotated,exploded,perspective,state:live?.loop,flowing});
     } else {
       svg.innerHTML=renderAssembly(level);
     }
@@ -299,7 +303,7 @@
     };
     const ordered = pins.map(pin => {
       const {u,depth} = project(pin.x*scale*spread,pin.y*scale*spread,yaw);
-      return {id:pin.id, u, depth, x:300+u, y:top+depth*s};
+      return {id:pin.id, home:pin, u, depth, x:300+u, y:top+depth*s};
     }).sort((a,b)=>a.depth-b.depth);
     const at = (i, r, z) => {
       const theta = i*PI/3+yaw;
@@ -328,7 +332,34 @@
       return {x:centerX+(u-focus*target.u)*k,y:263+((z-total/2)*c+depth*s)*k+focus*target.depth*s,k};
     }
     parts.push(`<g transform="translate(300 263) scale(${fit}) translate(${-centerX} ${-centerY})">`);
-    const frameInk=clamp(1-isolation*2.4)*reveal;
+    if(!moving)assemblyFlow=tracerView();
+    if(solo){
+      const axis=modelPoint(0,0,0);
+      pinEnd={azimuth:yaw,elevation:pitch,scale:fit*scale,at:[300+fit*(axis.x-centerX),263+fit*(axis.y-centerY)]};
+    }
+    // Screen position of a point in the liquid, or null behind a pin or the wrapper.
+    function tracerView(){
+      const only=focus===1,size=only?radial:scale,rods=only?[target]:ordered,shut=height-104;
+      return (x,y,z)=>{
+        const q=only ? project((x-target.home.x)*size,(y-target.home.y)*size,yaw) : project(x*size,y*size,yaw);
+        const u=q.u+(only?target.u:0),d=q.depth+(only?target.depth:0),axial=full ? FPSDrawing.depth(z) : height*(1-z/600);
+        if(c>.001){
+          const climb=s/c;
+          for(const rod of rods)if(rod.depth>d && Math.abs(rod.u-u)<radius){
+            // The line of sight meets the pin at its far side first.
+            const at=axial-Math.max(0,rod.depth-Math.sqrt(radius*radius-(rod.u-u)**2)-d)*climb;
+            if(at>0 && at<height)return null;
+          }
+          if(!only){
+            const exit=Math.sqrt(Math.max(0,inner*inner-u*u));
+            if(axial-Math.max(0,exit-d)*climb>shut)return null;
+          }
+        }else if(below)return null;
+        const p=modelPoint(u,axial,d);
+        return [300+fit*(p.x-centerX),263+fit*(p.y-centerY)];
+      };
+    }
+    const frameInk=solo?0:clamp(1-isolation*2.4)*reveal;
     if(split){
       parts.push('<g stroke="#95959b" stroke-dasharray="5 5" fill="none" pointer-events="none">');
       for(const pin of ordered){
@@ -398,7 +429,7 @@
         parts.push(`<path d="M${-r} 0v${band}a${r} ${ry} 0 0 ${sweep} ${r*2} 0v${-band}a${r} ${ry} 0 0 ${1-sweep} ${-r*2} 0Z" fill="${on?"#d64616":"#787980"}" stroke="${ink}" stroke-width="${strokeScale}"/>`);
     }
     function capFace(pin,on,x,y,k) {
-      const label=numbered && position===2 && !moving && s>.65;
+      const label=numbered && position===2 && !moving && !quiet && s>.65;
       const rim=focus===1 ? "url(#steel)" : on ? "#ff8f62" : "#fafafa";
       const fill=on ? "#ff6733" : "#dfdfe2";
       parts.push(ellipse(x,y,r*k,ry*k,rim,ink,1.2*strokeScale),
@@ -414,7 +445,7 @@
     }
     const endFade=focus || full || (numbered && moving) ? smooth(1-length/(2*r)) : Number(c<=.001);
     for (const pin of ordered) {
-      const persistence=pin.id===3 ? 1 : clamp(1-isolation*1.55+Math.max(0,.36-.0026*Math.hypot(pin.u-target.u,pin.depth-target.depth)));
+      const persistence=pin.id===3 ? 1 : solo ? 0 : clamp(1-isolation*1.55+Math.max(0,.36-.0026*Math.hypot(pin.u-target.u,pin.depth-target.depth)));
       const amount=persistence*reveal;
       if(amount<=0)continue;
       const begin=parts.length;
@@ -471,7 +502,7 @@
       if(amount<1)parts.push(traceGeometry(parts.splice(begin).join(""),amount));
     }
     if(endFade) for (const pin of ordered) {
-      if(isolation>.3 && pin.id!==3)continue;
+      if((solo || isolation>.3) && pin.id!==3)continue;
       const phase=yaw+reach*FPSDrawing.turns(below?1:0)*2*PI+focus*(planes.A-(below?0:dimensions.heated))/dimensions.lead*2*PI;
       const tip=modelPoint(pin.u,below?height:0,pin.depth);
       const endY=tip.y;
@@ -686,6 +717,8 @@
     byId("compact").title=compact?"Restore true proportions":"Representative FPS";
     byId("explode").setAttribute("aria-pressed",String(exploded));
     byId("explode").title=exploded?"Reassemble":"Exploded view";
+    byId("flow").setAttribute("aria-pressed",String(flowing));
+    byId("flow").title="Coolant flow, "+(level===0 && !stage && !single ? window.Flow.FASTER+"× faster" : window.Flow.SLOWER+"× slower")+" than real";
     probeButton.hidden=single || stage===4 ? exploded : stage===3 || !stage && level===0;
     probeButton.title=stage===4 ? "Sideways flow" : "Sensors";
     probeButton.setAttribute("aria-label",probeButton.title);
@@ -730,13 +763,48 @@
     view.value=name;
     render();
   }
-  function changeScale(next) {
-    
-    while(settle)settle(false);
-    const before=position(),staged=before>2 || next>2;
-    const ghost=before!==next && staged ? snapshot() : null;
-    if(before===3 && next===2 && !exploded){ghost?.remove();fold();return}
-    const camera=[azimuth,elevation];
+  // The rail is one road. A jump drives through every stop between, and a new choice
+  // on the way turns round at the next stop.
+  let goal=null,chained=false,warp=null,pace=1,quiet=false;
+  function changeScale(next){
+    if(next===position() && !settle){place(next);return}
+    goal=next;
+    if(settle)return;
+    chained=false;warp=null;pace=1;
+    leaveCloseUp();
+  }
+  // Zoom out and reassemble first, so every move starts from the whole drawing.
+  function leaveCloseUp(){
+    if(magnification>1){
+      const from=[magnification,cx,cy];
+      animate(260,t=>{t=part(t,0,1);magnification=from[0]**(1-t);cx=mix(from[1],300,t);cy=mix(from[2],262.5,t);lens(1);return false},leaveCloseUp);
+    }else if(exploded || compact){
+      const ghost=snapshot();
+      exploded=compact=false;compactFraction=0;
+      controls();render();
+      animate(300,t=>{fade(ghost,part(t,0,1));return false},drive);
+    }else drive();
+  }
+  function drive(){
+    const here=position();
+    if(goal===null || here===goal){
+      const labels=quiet;
+      goal=null;chained=false;warp=null;pace=1;quiet=false;
+      window.stopZoom();
+      if(labels)render();
+      return;
+    }
+    const next=here+Math.sign(goal-here),first=!chained,last=next===goal,named=next===2 || next===4;
+    // Speed up once, hold through the stops and slow down once.
+    const rush=t=>t*t*(2-t);
+    pace=first && last ? 1 : .62;
+    warp=first && last ? null : first ? rush : last ? t=>1-rush(1-t) : t=>t;
+    quiet=first ? named && !last : !(named && last);
+    chained=!last;
+    step(here,next);
+  }
+  // Show a stop at rest.
+  function place(next){
     cancelAnimationFrame(morphFrame);
     compactFraction=0;
     exploded=false;compact=false;
@@ -762,7 +830,6 @@
       window.dispatchEvent(new Event("pin-enter"));
       controls();
     } else {
-
       if(!returning && !stage){
         inspectionView=null;
         level=next;
@@ -773,37 +840,22 @@
       if(!returning && !stage && level===2 && sensorMode)setView("plan");
     }
     render();
-    if(before===next)return;
-    const fly=(from,to)=>window.flyCamera?.(from,to,renderAssembly,
-      camera=>window.drawLoop({azimuth,elevation,activeCount:result.activeCount,annotated:false,camera,perspective,state:live?.loop}));
-    if(stage){
-      if(before===PIN && stage===4){ghost?.remove();fly(3,2);landChannels()}
-      else flyStage(before,camera,ghost);
-      return;
-    }
-    if(wasStage){
-      if(single)fly(2,3);
-      dissolve(ghost,single?550:380,before===4 && (single || next===2) ? plate/10.9 : 1);
-      return;
-    }
-    ghost?.remove();
-    const old=n=>n===PIN?3:n;
-    if(!sensorMode || single || before===PIN)fly(old(before),old(next));
   }
   const still=matchMedia("(prefers-reduced-motion: reduce)");
-  // paint gets the elapsed share. A new move or a drag settles the running one at its end.
+  // paint gets the elapsed share. A drag settles the running move at its end.
   function animate(ms,paint,done){
-    const begin=performance.now();
-    const end=draw=>{cancelAnimationFrame(flight);settle=null;paint(1);done?.();if(draw)render()};
+    const begin=performance.now(),ease=warp || (t=>t),length=ms*pace;
+    const end=draw=>{cancelAnimationFrame(flight);settle=null;paint(1);done?.();if(draw && !settle)render()};
     settle=end;
     (function tick(now){
-      const t=still.matches?1:clamp((now-begin)/ms);
+      const t=still.matches?1:clamp((now-begin)/length);
       if(t===1){end(true);return}
-      if(paint(t)!==false)render();
+      if(paint(ease(t))!==false)render();
       flight=requestAnimationFrame(tick);
     })(begin);
   }
-  const part=(t,from,to)=>smooth((t-from)/(to-from));
+  // Softer inside a longer drive, so a stop is passed without a pause.
+  const part=(t,from,to)=>{const x=clamp((t-from)/(to-from));return warp?mix(x,smooth(x),.45):smooth(x)};
   // A copy of the current drawing lies over the next one and fades.
   function snapshot(){
     if(still.matches)return null;
@@ -821,56 +873,72 @@
     const k=1/mix(1,size,t);
     if(size!==1)ghost.setAttribute("viewBox",[300-300*k,263-263*k,600*k,525*k].join(" "));
   }
-  function dissolve(ghost,ms,size){
-    if(ghost)animate(ms,t=>{fade(ghost,smooth(t),size);return false});
-  }
-  // The stack opens like a drawer, then the chosen slice turns to face the reader.
+  // The original flight between loop, FPS, assembly and pin.
+  const fly=(from,to)=>window.flyCamera(from,to,renderAssembly,
+    camera=>window.drawLoop({azimuth,elevation,activeCount:result.activeCount,annotated:false,camera,perspective,state:live?.loop,flowing}),{pace,warp});
   function turnFrom([a0,e0]){
     const a1=azimuth,e1=elevation,turn=((a0-a1+PI)%(2*PI)+2*PI)%(2*PI)-PI;
     return t=>{azimuth=a1+turn*(1-t);elevation=mix(e0,e1,t)};
   }
-  function flyStage(before,camera,ghost){
-    const face=turnFrom(camera);
-    if(before===3 || before===4){
-      ghost?.remove();
-      animate(1000,t=>{t=smooth(t);face(t);motion={open:1,focus:stage===4?t:1-t,near:0}});
-    }else if(stage===4){
-      const close=before===2;
-      if(!close)face(1);
-      animate(650,t=>{if(close)face(part(t,.1,1));fade(ghost,part(t,0,.75));motion={open:1,focus:1,near:close?1-part(t,.1,1):0}});
-    }else if(before===2){
-      animate(1500,t=>{const u=part(t,.1,.68);fade(ghost,part(t,0,.24));face(u);motion={open:part(t,.56,1),focus:0,near:1-u}});
+  function step(here,next){
+    const camera=[azimuth,elevation];
+    if(here===3 && next===2){fold(camera);return}
+    const ghost=here===2 && next===3 ? snapshot() : null;
+    place(next);
+    if(next<3 && here<3){
+      if(sensorMode){drive();return}
+      fly(here,next);
+      animate(1050,()=>false,drive);
+    }else if(here===2){
+      // The assembly turns into the stack at its own size, tilts, and one slice slides out.
+      const face=turnFrom(camera);
+      // From above, the stack starts in the clothes of the assembly and the change of picture cannot be seen.
+      const above=camera[1]>1.5;
+      animate(1700,t=>{const u=part(t,.06,.68);fade(ghost,part(t,0,above?.06:.3));face(u);motion={open:part(t,.58,1),focus:0,near:1-u,dress:1-clamp(t/.6)}},drive);
+    }else if(next===PIN || here===PIN){
+      const film=document.createElementNS("http://www.w3.org/2000/svg","svg");
+      film.setAttribute("class","zoom-copy");film.setAttribute("aria-hidden","true");film.setAttribute("viewBox","0 0 600 525");
+      svg.parentElement.append(film);
+      animate(2100,t=>{film.innerHTML=namespaceSVG(growth(next===PIN?1-t:t),"film");return false},()=>{film.remove();drive()});
     }else{
-      face(1);
-      animate(900,t=>{fade(ghost,part(t,0,.5));motion={open:part(t,.3,1),focus:0,near:0}});
+      const face=turnFrom(camera);
+      animate(1000,t=>{t=part(t,0,1);face(t);motion={open:1,focus:stage===4?t:1-t,near:0}},drive);
     }
   }
-  // The pin zoom runs backwards, then its last frames fade into the channels.
-  function landChannels(){
-    const flying=document.querySelector(".zoom-copy");
-    if(!flying)return;
-    motion.near=1;
-    animate(1650,t=>{
-      const u=part(t,.7,.98);
-      motion.near=1-part(t,.74,1);
-      flying.style.opacity=1-u;
-      if(t===1)window.stopZoom();
-      return u>0;
-    });
+  // 0: pin 3 alone. 1: its slice, grown outward from the end of the pin.
+  function growth(q){
+    solo=true;
+    // The pin takes its full width in the first third, the slice has the rest to grow.
+    const pin=renderAssembly(3-(q<.34 ? q/.34*.43 : .43+(q-.34)/.66*.57),true);
+    solo=false;
+    const {at,scale,...view}=pinEnd,w=part(q,.45,1),size=mix(1,10.9/scale,w);
+    const thick=mix(24,58,w),home=[300,263-thick/2*cos(view.elevation)],to=at.map((v,i)=>mix(v,home[i],w));
+    const [x3,y3]=[-4.2,-7.275],edge=clamp((q-.33)/.62)*46;
+    const reveal=(x,y)=>smooth((edge-Math.hypot(x-x3,y-y3))/14);
+    const slab=edge>0 && live ? window.Slices.sheet({...live,...view,perspective,slice,quiet,powered},at,scale,thick/size,reveal) : "";
+    const key=edge>0 && live ? `<g opacity="${round(clamp(edge/46))}">${window.Slices.key(live.range)}</g>` : "";
+    return `<g transform="translate(${to}) scale(${size}) translate(${-at[0]} ${-at[1]})"><g opacity="${round(1-part(q,.66,.98))}">${pin}</g>${slab}</g>${key}`;
   }
-  function fold(){
-    const camera=[azimuth,elevation];
+  // The slice slides back and the stack turns up to the reader, then becomes the assembly.
+  function fold(camera){
     if(defaultCamera){view.value="plan";azimuth=0;elevation=PI/2}
     const face=turnFrom(camera);
+    let ghost,landed=false;
     for(const button of document.querySelectorAll("[data-zoom]"))button.setAttribute("aria-pressed",String(+button.dataset.zoom===2));
     zoom.value=2;
-    animate(1150,t=>{const u=part(t,.3,1);face(u);motion={open:1-part(t,0,.42),focus:0,near:u}},()=>{
-      render();
-      const ghost=snapshot();
-      stage=0;level=2;motion={open:1,focus:0,near:0};
-      changeScale(2);
-      dissolve(ghost,300,1);
-    });
+    animate(1700,t=>{
+      const u=part(t,.22,.86);
+      if(!landed){
+        face(u);motion={open:1-part(t,0,.34),focus:0,near:u,dress:clamp((t-.28)/.56)};
+        if(t<.88)return;
+        landed=true;
+        render();
+        ghost=snapshot();
+        stage=0;level=2;place(2);
+      }
+      fade(ghost,part(t,.88,1));
+      return false;
+    },drive);
   }
   function pick(next){
     picked=next && picked && picked.pin===next.pin && picked.channel===next.channel ? null : next;
@@ -940,8 +1008,58 @@
   byId("zoom-in").onclick=()=>lens(1.35);
   byId("zoom-out").onclick=()=>lens(1/1.35);
   byId("fit").onclick=resetLens;
+  function setFlow(on){
+    flowing=on;
+    if(on)exploded=false;
+    controls();render();
+  }
+  byId("flow").onclick=()=>setFlow(!flowing);
+  window.Flow.scene=()=>{
+    if(!flowing || exploded || !live || settle || document.querySelector(".zoom-copy"))return null;
+    const {frame,range}=live,common={frame,range,surface:single?"#pin-rod":"#bundle-svg"};
+    if(!single && !stage && level===0){
+      const {runs,scale}=window.drawLoop;
+      return runs && {...common,kind:"loop",runs,scale};
+    }
+    if(stage){
+      const seen=window.Slices.stack.view,{wallOf,APOTHEM,SLICE}=window.Flow,k=seen.slice;
+      const inSlice=z=>(z-k*SLICE)/SLICE;
+      const whole=stage===4;
+      return {...common,flat:true,kind:"stage"+stage+(whole?k:""),count:whole?520:1300,width:whole?1.4:1,soft:whole?.22:.02,
+        span:whole ? [k*SLICE,(k+1)*SLICE] : [0,600],
+        skip:p=>{const share=inSlice(p.z);return !(share>=0 && share<1.6) && wallOf(p.x,p.y)[0]<15.4},
+        place(p,q,line){
+          const [h,n]=wallOf(p.x,p.y),front=seen.facing(n),share=inSlice(p.z),here=share>=0 && share<1;
+          // Liquid beside the wrapper shows through the side facing the reader.
+          if(h>15.6 && front>.12){
+            const skin=v=>{const m=APOTHEM-(v.x*n[0]+v.y*n[1]);return [v.x+m*n[0],v.y+m*n[1]]};
+            const strength=Math.min(1,front*2),level=Math.floor(p.z/SLICE)===Math.floor(q.z/SLICE);
+            if(seen.open && here && level)line(seen.open(...skin(q),inSlice(q.z)),seen.open(...skin(p),share),strength);
+            else if(seen.column && !here && level)line(seen.column(...skin(q),q.z),seen.column(...skin(p),p.z),strength);
+          }
+          if(seen.open && here && !onWire(p,seen.wire) && !onWire(q,seen.wire))
+            line(seen.open(q.x,q.y),seen.open(p.x,p.y),whole?1:Math.max(0,Math.min(1,share*4,(1-share)*4)));
+        }};
+    }
+    const pin=single,full=!single && level===1,above=elevation>1.5 && !pin;
+    return {...common,kind:pin?"pin":full?"fps":"plate",near:pin,reach:2.2,count:pin?170:full?600:800,width:pin?1.2:full?.7:1.5,halo:!above,soft:.04,
+      span:full?[-600,700]:[0,600],
+      place(p,q,line){
+        if(above && !full && onWire(p,0))return;
+        const b=assemblyFlow(p.x,p.y,p.z),a=b && assemblyFlow(q.x,q.y,q.z);
+        if(a)line(a,b);
+      }};
+  };
+  // Is the point under the spacer wire drawn beside its nearest pin?
+  function onWire(p,angle){
+    const [i,r]=window.Flow.nearest(p.x,p.y);
+    if(r>5.2)return false;
+    const [x,y]=NACIE.pins[i];
+    return Math.hypot(p.x-x-4.175*cos(angle),p.y+y-4.175*sin(angle))<1;
+  }
   byId("explode").onclick=()=>{
     exploded=!exploded;
+    if(exploded)flowing=false;
     sensorMode=false;selected=null;inspectionView=null;
     resetLens();
     controls(); render();
@@ -1005,13 +1123,16 @@
   });
   window.resetDrawing = () => {
     setGrid(false);
+    flowing=!still.matches;
     annotated=false;
     pinSensors=false;
     sideways=false;picked=null;slice=11;
     sensorMode=false;
     section="B";
     selected=null;
-    changeScale(2);
+    goal=null;
+    while(settle)settle(false);
+    place(2);
     if (numbered) {
       window.stopZoom();
       perspective=false;
@@ -1081,7 +1202,7 @@
   surface.addEventListener("pointerdown",e=>{
     if(drag || !e.isPrimary || (e.button!==1 && e.button!==0)) return;
     e.preventDefault();
-    while(settle)settle(true);
+    if(settle){while(settle)settle(true);window.stopZoom()}
     tip.hidden=true;
     locate(map);
     surface.focus({preventScroll:true});

@@ -22,7 +22,8 @@ function traceGeometry(html,amount){
     viewport=null;
   }
   window.stopZoom=stop;
-  window.flyCamera=(from,to,assembly,loop)=>{
+  // Optional: pace scales the time and warp replaces the easing. test.html chains flights with them.
+  window.flyCamera=(from,to,assembly,loop,{pace=1,warp}={})=>{
     stop();
     if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
     viewport=document.createElementNS('http://www.w3.org/2000/svg','svg');
@@ -38,13 +39,14 @@ function traceGeometry(html,amount){
     const lengths=Array.from({length:distance},(_,i)=>
       pinStep && i===(from===3?0:distance-1)?1650:normal);
     const duration=lengths.reduce((a,b)=>a+b,0);
+    const ease=warp || (t=>t);
     function paint(ms){
-      const t=clamp((ms-start)/duration);
+      const t=clamp((ms-start)/(duration*pace));
       if(t>=1){stop();return}
-      let elapsed=t*duration,step=0;
+      let elapsed=ease(t)*duration,step=0;
       while(step<distance-1 && elapsed>=lengths[step]) elapsed-=lengths[step++];
       const local=elapsed/lengths[step];
-      const position=from+Math.sign(to-from)*(step+(lengths[step]===1650?local:smooth(local)));
+      const position=from+Math.sign(to-from)*(step+(warp || lengths[step]===1650?local:smooth(local)));
       let html;
       if(position<1){
         // Use the projected FPS casing as the optical anchor at every loop yaw.

@@ -10,7 +10,7 @@ All 19 pins are identical | At one voltage, power differs from +7.6% to −6.5%.
 A failed pin goes dead at once | A pin could also short-circuit | Short surges and damage to other pins are not covered. Left out on purpose
 Heat capacity is fixed at 70 J/K per pin | About 57 when cold and 75 when very hot | Fair at normal temperatures, less so for a cold start
 Heat spreads evenly around each pin | It follows the cooler side | Local wall temperatures can be off by several degrees
-Boron nitride density is 89–95% of solid | Taken from similar heaters | 2–3 J/K
+Boron nitride density is about 2.1 g/cm³ | Taken from similar heaters, which give 1.9–2.15 | About 2% of the pin heat capacity
 90% of the power reaches the heated length | Measured for all pins together, 85–90% | Not known for single pins
 
 ## Coolant

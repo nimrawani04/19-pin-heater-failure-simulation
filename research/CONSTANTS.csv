@@ -12,6 +12,7 @@ Heater project,Nusselt number,5.0 to 4.4,,measured,"ADP00 Tables 4-5, plane B",n
 Heater project,"Active heat fraction, nacie.py only",0.90,,derived,"ADP00 Table 2, applied to all cases",nacie_python/nacie.py
 Heater project,"Active, preheat and flowmeter heat",per test,,measured,Marinari Tables 2-3; ADP07 from IAEA FR26-521 Table 2,nacie_python/loop.py
 Heater project,Pin heat capacity,80,J/K,assumed,none,nacie_python/nacie.py
+Heater project,"Pin heat capacity, 54 channels",70,J/K,derived,"pin layers, boron nitride at about 2.1 g/cm3 (PIN_DATA.md)",nacie_python/channels.py
 Heater project,Resistance curve,0.535 to 0.635,ohm,measured,"Thermocoax average curve, now checked",nacie_python/nacie.py
 Heater project,Pin-to-pin resistance spread,0,,assumed,identical pins,nacie_python/nacie.py
 Heater project,Reference bus voltage,30.521852,V,derived,30 kW at healthy equilibrium,nacie_python/nacie.py

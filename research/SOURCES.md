@@ -1,12 +1,12 @@
 # Sources for NACIE-UP parameters
 
-Search date: 24 December 2026. The values were later used in nacie_python/channels.py. Values are in [PARAMETERS.csv](PARAMETERS.csv). The constants both projects use now are in [CONSTANTS.csv](CONSTANTS.csv). Heater pin data are collected in [PIN_DATA.md](PIN_DATA.md). Draft requests are in [DATA_REQUESTS.md](DATA_REQUESTS.md).
+Search date: 24 December 2026, with a boron nitride search on 25 December. The values were later used in nacie_python/channels.py. Values are in [PARAMETERS.csv](PARAMETERS.csv). The constants both projects use now are in [CONSTANTS.csv](CONSTANTS.csv). Heater pin data are collected in [PIN_DATA.md](PIN_DATA.md). Draft requests are in [DATA_REQUESTS.md](DATA_REQUESTS.md).
 
 "PDF p" means the page of the PDF file, not the printed number. "Similar pin" marks data from the later 10 mm NACIE-UP pins, not the 6.55 mm pins.
 
 ## Opened and read
 
-Files are in research/sources. Long reports were read in the relevant sections, not cover to cover.
+Files are in research/sources, except those with a link or marked as read online. Long reports were read in the relevant sections, not cover to cover.
 
 | Source | Used for |
 |---|---|
@@ -32,6 +32,9 @@ Files are in research/sources. Long reports were read in the relevant sections, 
 | Del Moro et al. 2024 (PDF supplied by the user) | Layer sizes of the 6.55 mm pin, model heat loss settings |
 | NIST Chemistry WebBook | Boron nitride specific heat |
 | US patents 4,106,186 and 4,326,122 | Packed boron nitride density in similar heaters |
+| [KfK 3416 B, 1982](https://publikationen.bibliothek.kit.edu/270017802/3812473) | Boron nitride density and conductivity assumed for similar heater rods |
+| [NUREG/CR-6976, RBHT facility](https://www.nrc.gov/docs/ML1022/ML102290227.pdf), Appendix H (read online) | Measured boron nitride density, specific heat and conductivity |
+| [Morgan and McCulloch 1977, Oak Ridge](https://www.osti.gov/servlets/purl/5271842) | Density of pressed boron nitride, how it is packed into pins |
 | Thermocoax guides E013 and E046 (read online) | Inconel and copper properties, product description |
 | Marinari et al. 2019 | Already in Sim's sources |
 
@@ -57,6 +60,7 @@ Downloaded but not read: ENEA RdS/2012/058 (its text could not be extracted). NU
 - YouTube search for NACIE-UP
 - Theses in Italian: several exist, but the full texts are behind the blocked repositories
 - SESAME and MYRTE reports with pin internals
+- Boron nitride density in the 6.55 mm pins, or any published by Thermocoax
 - OSTI and NURETH beyond the papers listed were only covered through general search
 
 ## Conflicts
@@ -69,7 +73,8 @@ Downloaded but not read: ENEA RdS/2012/058 (its text could not be extracted). NU
 | Pin heating element | Copper wire (FR26-521), Inconel 600 tube (Del Moro et al. 2024) | Use the Inconel tube |
 | Pin resistance at 20 °C | 0.64 Ω from nominal tube size, 0.498-0.573 Ω measured | Use the measured values |
 | Sheath steel, similar pin | 316L, 304L, 1.4571 | Ask Thermocoax |
-| Boron nitride conductivity | 10.6 in text, about 21 from the table, at 500 °C | Do not use the table |
+| Boron nitride density | 2.1 assumed (KfK), 2.00-2.14 swaged (patents), 1.91-1.92 not swaged (Oak Ridge, RBHT) | Use 2.1 g/cm³, test 1.9 to 2.15 |
+| Boron nitride conductivity | ANSELMUS: 10.6 in text, about 21 from the table, at 500 °C. KfK: 20 assumed. RBHT: 66.6 measured on a solid sample at 500 °C | Not used in the models. Do not use the ANSELMUS table |
 | LBE inventory | 1600, 2000, 2200 kg | Use pipe dimensions |
 | Thermocouple accuracy | 0.1 K and 1.5 K | Use 1.5 K |
 | Flowmeter accuracy | 5%, 5-7%, 11% | Test a range |

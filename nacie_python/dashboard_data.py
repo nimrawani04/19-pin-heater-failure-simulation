@@ -1,4 +1,4 @@
-"""Write ../dashboard/src/test/data.js: channel tables, start state, sensor comparison and study results."""
+"""Write ../dashboard/src/coupled/data.js: channel tables, start state, sensor comparison and study results."""
 import csv
 import json
 import math
@@ -8,7 +8,7 @@ import loop
 from channels import ChannelLoop
 
 HERE=Path(__file__).resolve().parent
-OUT=HERE.parent/'dashboard/src/test/data.js'
+OUT=HERE.parent/'dashboard/src/coupled/data.js'
 STUDIES={'sweep':38,'hotspot':36,'delay':12,'mpc':62}   # rows of a finished study. All 19 pins off stops the flow and gives no row
 short=lambda x:float(f'{x:.9g}')
 flat=lambda rows:[short(x) for r in rows for x in r]

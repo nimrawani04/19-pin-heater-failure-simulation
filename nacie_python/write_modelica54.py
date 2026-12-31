@@ -1,4 +1,4 @@
-"""Write ../ChannelLoop54.mo, the 54-channel model in Modelica, from FullLoop19.mo and the channel geometry.
+"""Write ../modelica/loop/ChannelLoop54.mo, the 54-channel model in Modelica, from FullLoop19.mo and the channel geometry.
 
 Only geometry tables and constants come from Python. Wire-driven flows, heat
 balances and time integration are written again in Modelica as a cross-check.
@@ -7,7 +7,7 @@ import math
 from pathlib import Path
 import channels as C
 
-ROOT=Path(__file__).resolve().parent.parent
+ROOT=Path(__file__).resolve().parent.parent/'modelica'/'loop'
 num=lambda v:f'{v:.10g}'
 row=lambda v:'{'+','.join(v)+'}'
 table=lambda t,f=num:row(row(map(f,r)) for r in t)

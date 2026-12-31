@@ -1,6 +1,6 @@
 # Restoring heat after a pin outage
 
-> **New chat** — Read [the current handoff](../START_HERE.md) first. The first showable build is implemented in [index.html](../index.html). Older defaults and research phases below describe earlier work or future options.
+> **New chat** — Read [the current handoff](../../START_HERE.md) first. The first showable build is implemented in [index.html](../index.html). Older defaults and research phases below describe earlier work or future options.
 
 **Research proposal for the IIT Bombay internship**  
 NACIE-UP electrical heater simulator · 19 pins · Revision 3
@@ -37,7 +37,7 @@ Show the pin 3 data on page 4 and the 72.0 K bulk result on page 6. Ask whether 
 - [x] Implement [the first model](FIRST_SHOWABLE_MODEL.md) with equal 30/N kW sharing, signed wall exchange, dry heating, a fixed wet inlet, 67 J/K estimated capacity and separate active, outside, coolant and storage balances. Above the illustrative pin limit warn without clipping. Keep time zero and exact final time.
 - [x] Link wall and coolant plots to run-specific tables, three UTF-8 CSVs, standalone SVG and print-to-PDF. The dashboard opens with a completed 10 s all-on case. Pending edits leave completed results intact.
 - [x] Apply the follow-up UI revision. Run setup and Run data use separate folder tabs aligned to the viewport. Keep the nominal setting in Settings & sources, the summary in Run data and interactive readings on inspection. Test camera fit, matched cap styling, FPS morph reversal, keyboard tab selection and fixed layout when annotations change.
-- [x] Test six flows × 20 outage counts at 10.037 s. Peak residual ≤ 3.28 × 10⁻⁹ J. Reducing RK4 steps from 0.01 to 0.005 s changed wall values by ≤ 2.37 × 10⁻⁷ K. Three Node suites, four Chromium suites, the offline study and benchmark checks passed. See [test log](SHOWABLE_LOG.md) and [model notes](../MODEL.md).
+- [x] Test six flows × 20 outage counts at 10.037 s. Peak residual ≤ 3.28 × 10⁻⁹ J. Reducing RK4 steps from 0.01 to 0.005 s changed wall values by ≤ 2.37 × 10⁻⁷ K. Three Node suites, four Chromium suites, the offline study and benchmark checks passed. See [test log](SHOWABLE_LOG.md) and [model notes](../docs/MODEL.md).
 - [ ] Confirm the target and validate response times, spatial effects and power limits independently before optimization.
 
 | Steady check at published flow | Reported kW / K | Simulated kW / K at 120 s |
@@ -53,7 +53,7 @@ The model uses the ADP00 derived constants for both patterns. ADP06 assisted sta
 
 - [x] **Historical review demo in Test 1.** Use [one equation](SINGLE_PIN.md), T = T₀ + Pt/C, with 25 °C initially, assumed C = 80 J/°C, fixed 4 Ω, 1 s and no cooling. Edit voltage, current or total power. Report only temperature at A, B and C. Graph / CSV shares 101 samples at 0.01 s intervals. Detail uses each pin's assigned power in the same formula. The gas model stays separate.
 - [x] Add a representative FPS toggle, orange spacer wires, smoother end views and an exploded loop. These are display changes only.
-- [x] Default Full FPS uses the same scale on all axes. Side and top projections are checked with rendered measurements in tests/viewer.test.py. The 670 mm terminal allocation remains an estimate. See [geometry notes](../MODEL.md#fps-and-loop).
+- [x] Default Full FPS uses the same scale on all axes. Side and top projections are checked with rendered measurements in tests/browser/viewer.test.py. The 670 mm terminal allocation remains an estimate. See [geometry notes](../docs/MODEL.md#fps-and-loop).
 - [x] Retain rotation about the pin centre, staged isolation, orange 262 mm lead, information labels and three marker positions.
 - [ ] Ask the professor which temperature, time span, electrical specifications and cooling conditions to represent before reintroducing complexity.
 

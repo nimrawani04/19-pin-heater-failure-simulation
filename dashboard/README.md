@@ -1,6 +1,8 @@
 # NACIE-UP 19-pin bundle simulator
 
-Open [index.html](index.html) directly in a modern browser. The simulator works offline. Keep the src folder next to the HTML file. The [Pin 3 shortcut](pin.html) opens the same dashboard focused on pin 3. For project history and next steps, see [START_HERE](START_HERE.md), the [development plan](research/DEVELOPMENT_PLAN.md) and the [implementation record](research/SHOWABLE_LOG.md).
+Open [workbench.html](workbench.html) for the four-phase dashboard. Select Run data and expand it to review outputs.
+
+Open [index.html](index.html) directly in a modern browser. The simulator works offline. Keep the src folder next to the HTML file. The [Pin 3 shortcut](pin.html) opens the same dashboard focused on pin 3. For project history and next steps, see [START_HERE](../START_HERE.md) and the [development plan](research/DEVELOPMENT_PLAN.md).
 
 ## Run the Python model
 
@@ -25,7 +27,7 @@ for sample in simulate(flow=1.31, duration=10, off=[3, 5]):
     print(sample["time_s"], sample["off_wall_C"])
 ```
 
-The Python implementation lives in [nacie/model.py](nacie/model.py). The offline browser uses [src/thermal.js](src/thermal.js). When changing model equations or constants, update both implementations and run `python tests/python_model.test.py` with Node.js installed to compare their outputs.
+The Python implementation lives in [nacie/model.py](nacie/model.py). The offline browser uses [src/cooling/thermal.js](src/cooling/thermal.js). When changing model equations or constants, update both implementations and run `python tests/numerical/python_model.test.py` with Node.js installed to compare their outputs.
 
 ## Demonstrate a pin outage
 
@@ -35,7 +37,7 @@ The Python implementation lives in [nacie/model.py](nacie/model.py). The offline
 4. Drag the time slider or click the plot. Hover over the plot or focus the time slider to inspect the wall readings. Switch to **Run data** to see the completed run summary and its highlighted sample. Selecting a row moves the shared time cursor. In **Pin history**, select a pin to inspect its signed heat transfer and stored energy. Scroll across the tables for more columns. Pin 3 view focuses its trace. Choose **All pins** in the trace menu to restore the group.
 5. Choose **Gas off** for natural circulation at 1.31 kg/s. **No coolant** sets flow to zero and starts a separate loss-free dry calculation at 25 °C. Enter another positive rate for custom flow. Press **Run** after edits. The caption in **Run data** identifies the completed result and its exports. Switch tabs with a click or focus a tab and use the left and right arrow keys.
 
-Equal sharing is a hypothetical comparison. The warning above the indicative 12.35 kW per pin leaves the requested power intact. With all pins off, delivered power is zero. This demo cannot predict local hot spots or establish safe electrical settings. See [MODEL.md](MODEL.md) for equations, assumptions and measured differences.
+Equal sharing is a hypothetical comparison. The warning above the indicative 12.35 kW per pin leaves the requested power intact. With all pins off, delivered power is zero. This demo cannot predict local hot spots or establish safe electrical settings. See [MODEL.md](docs/MODEL.md) for equations, assumptions and measured differences.
 
 ## One dashboard, four scales
 
@@ -72,7 +74,7 @@ Open **Run data** for the three CSV sections. The expand button beside CSV fills
 
 ## Verification
 
-From the project root, run all three Node.js tests, the research benchmark checks and all four Chromium tests with one command.
+Run commands from the dashboard folder. The full suite includes historical tests for Test 1.html, which is absent from this checkout. To check the four-phase dashboard independently, run python tests/browser/workbench.test.py.
 
 ```powershell
 python tests/check.py
@@ -80,22 +82,26 @@ python tests/check.py
 
 The checks use Node.js, Python 3.10+ and Python Playwright with Chromium. To install the browser test dependencies in your Python environment, run `python -m pip install playwright` and `python -m playwright install chromium`. Opening the simulator requires only a browser.
 
-For a quick numerical check, run `node tests/thermal.test.js`. Individual test commands and offline studies are listed in [START_HERE](START_HERE.md#reproduce-from-the-project-root).
+For a quick numerical check, run `node tests/numerical/thermal.test.js`.
 
-## Repository guide
+## Dashboard connections
 
-| Location | Contents |
+The pages work offline. The browser loads local scripts and saved data. Running Python is optional for viewing results. Keep the HTML files beside the src directory.
+
+| Page | Dependencies |
 |---|---|
-| [index.html](index.html) | Main offline dashboard |
-| [src/](src/) | [Thermal solver](src/thermal.js), run controls, plots and exports |
-| [src/viewer/](src/viewer/) | Shared 3D renderer, geometry, navigation and base styles |
-| [tests/](tests/) | Numerical and browser regression tests |
-| [legacy/](legacy/) | Scripts and styles for [Test 1](Test%201.html) and an early Python heater example |
-| [research/](research/) | Development plan, implementation log, study scripts, figures and data |
-| [research/sources/](research/sources/) | Local paper, INL inputs and provenance notes |
-| [research/references/](research/references/) | Visual references for viewport navigation |
-| [archives/](archives/) | Previous simulator ZIP and separate 13-point pin prototype |
+| [Four-phase workbench](workbench.html) | Electrical and Thermal calculations in the page, Cooling and Coupled scripts, shared viewer |
+| [Cooling](index.html) and [Pin 3 shortcut](pin.html) | [Cooling solver and controls](src/cooling/) and [viewer](src/viewer/) |
+| [Coupled simulator](test.html) | [Channel engine and saved data](src/coupled/) plus viewer and shared styles |
+| [Saved channel results](channels.html) | Standalone export from [channel_map.py](../nacie_python/channel_map.py) |
 
-[The experimental Test 1](Test%201.html) retains the old perspective startup, splitter, one-second sweep and separate electrical demo. Its local source checkpoint is `test-1`. The previous original dashboard was tagged `perspective-1`. The old ZIP and revision 3 PDF predate this build.
+[dashboard_data.py](../nacie_python/dashboard_data.py) generates [data.js](src/coupled/data.js) for the coupled engine. The [Python package](nacie/) provides a separate command-line model.
 
-The assembly uses original orthographic geometry drawn in JavaScript. The visual reference was the academic figure sheet in `IITB/output/twin-figures/plates/check.jpg`. Detail illustrates the winding with two turns inside a compact cutaway. Full FPS uses equal scales along and across the 2,000 mm assembly. Choose Side view and ⓘ to read axial dimensions or Top view to see pin spacing. The 670 mm terminal region is inferred and its shape is schematic. The thermal calculations use the 600 mm heated length. See [drawing dimensions and sources](MODEL.md#geometry-and-instrumentation) for the assumptions.
+## Directory guide
+
+- [Docs](docs/) contains design, model and test notes. [Examples](examples/) contains a sample outage export.
+- [Research](research/) contains study scripts, [input tables](research/data/), [results](research/results/) and [source data](research/sources/).
+- [Tests](tests/) separates [browser checks](tests/browser/) from [numerical comparisons](tests/numerical/).
+- [Legacy](legacy/) preserves the older electrical and workspace code. The current pages load their assets from src.
+
+The assembly uses original orthographic geometry drawn in JavaScript. The visual reference was the academic figure sheet in `IITB/output/twin-figures/plates/check.jpg`. Detail illustrates the winding with two turns inside a compact cutaway. Full FPS uses equal scales along and across the 2,000 mm assembly. Choose Side view and ⓘ to read axial dimensions or Top view to see pin spacing. The 670 mm terminal region is inferred and its shape is schematic. The thermal calculations use the 600 mm heated length. See [drawing dimensions and sources](docs/MODEL.md#geometry-and-instrumentation) for the assumptions.

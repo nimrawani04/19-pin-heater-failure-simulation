@@ -5,17 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>19-pin bundle simulator · NACIE-UP</title>
   <link rel="stylesheet" href="src/viewer/style.css">
-  <script src="src/thermal.js" defer></script>
+  <script src="src/cooling/thermal.js" defer></script>
   <script src="src/viewer/geometry.js" defer></script>
   <script src="src/viewer/fps.js" defer></script>
   <script src="src/viewer/loop.js" defer></script>
   <script defer src="src/viewer/zoom.js"></script>
   <script src="src/viewer/bundle.js" defer></script>
   <link rel="stylesheet" href="src/viewer/pin.css">
-  <link rel="stylesheet" href="src/run.css">
-  <script src="src/run-data.js" defer></script>
-  <script src="src/temperature.js" defer></script>
-  <script src="src/run.js" defer></script>
+  <link rel="stylesheet" href="src/cooling/run.css">
+  <script src="src/cooling/run-data.js" defer></script>
+  <script src="src/cooling/temperature.js" defer></script>
+  <script src="src/cooling/run.js" defer></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -221,7 +221,7 @@
   <p>Zero flow means dry heating from 25 °C with no heat losses. Stationary liquid is outside the model. These are hypothetical calculations. Actual electrical ratings and independent control remain unverified.</p>
   <h3>Reading the drawings</h3>
   <p>Detail shortens the rods and illustrates two spacer turns. Full FPS uses true proportions unless representative mode is active. Pin 3 labels show heights. Probe markers indicate locations only.</p>
-  <p>See <a href="https://doi.org/10.1016/j.nucengdes.2018.12.024" target="_blank" rel="noopener">Marinari et al. (2019), Tables 2–5</a> and <a href="MODEL.md" target="_blank" rel="noopener">model notes</a>.</p>
+  <p>See <a href="https://doi.org/10.1016/j.nucengdes.2018.12.024" target="_blank" rel="noopener">Marinari et al. (2019), Tables 2–5</a> and <a href="docs/MODEL.md" target="_blank" rel="noopener">model notes</a>.</p>
 </dialog>
 </body>
 </html>

@@ -2,7 +2,7 @@
 
 python study.py                         # check source values and compare example masks
 python study.py --off 1 2 3 --k 4       # custom counterfactual
-python study.py --csv comparisons.csv   # 19 singles, 171 pairs and selected masks
+python study.py --csv results/new_comparisons.csv   # 19 singles, 171 pairs and selected masks
 
 Numerical inputs are from the supplied Marinari et al. paper, Figure 16 and
 Tables 1-3. Candidates below are proposed policies, not experimental settings.
@@ -14,7 +14,7 @@ import math
 from pathlib import Path
 from statistics import fmean
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent / "data"
 W = dict(zip(("S2", "S5", "S22", "S26", "S33"), (.058, .058, .346, .179, .359)))
 ROWS = ((11,12,13), (10,3,4,14), (9,2,1,5,15), (8,7,6,16), (19,18,17))
 # Integer half-pitch coordinates, with the vertical unit equal to sqrt(3)/2 pitches.

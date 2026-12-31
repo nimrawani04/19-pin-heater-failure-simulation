@@ -1,0 +1,1848 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <script>
+    try {
+      if(localStorage.getItem('nacie.workbench.theme')==='dark')
+        document.documentElement.dataset.theme='dark'
+    } catch {} // Local file storage may be disabled.
+  </script>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NACIE-UP · Workbench</title>
+  <link rel="stylesheet" href="src/viewer/style.css">
+  <link rel="stylesheet" href="src/viewer/pin.css">
+  <link rel="stylesheet" href="src/cooling/run.css">
+  <link rel="stylesheet" href="src/coupled/coupled.css">
+  <script src="src/coupled/data.js" defer></script>
+  <script src="src/coupled/engine.js" defer></script>
+  <script src="src/viewer/geometry.js" defer></script>
+  <script src="src/viewer/fps.js" defer></script>
+  <script src="src/coupled/slices.js" defer></script>
+  <script src="src/coupled/loop.js" defer></script>
+  <script src="src/viewer/zoom.js" defer></script>
+  <script src="src/coupled/flow.js" defer></script>
+  <script src="src/coupled/bundle.js" defer></script>
+  <script src="src/coupled/plot.js" defer></script>
+  <script defer src="src/cooling/thermal.js"></script>
+<script defer src="src/cooling/run-data.js"></script>
+<script defer src="src/cooling/temperature.js"></script>
+<style>
+@media screen{
+main{padding:0;margin:0;max-width:none}
+main .spread{position:relative;height:100dvh;--graph:clamp(224px,calc(32vh + 18px),355px)}
+.identity,#workspace .folder-strip>a{display:none!important}
+#figure:not(.expanded){padding:0;height:auto;grid-area:1/1/2/2}
+#workspace{grid-area:1/2/3/3;min-height:0;padding:0;--pad:16px;overflow:auto}
+#workspace:before{content:"Simulation settings"}
+#workspace .folder-strip{height:auto;display:block;margin:16px 14px 0}
+#workspace #run-tabs button{padding:0 5px;flex:1;font-size:12px}
+#workspace #method{display:none}
+#workspace :is(.plot-area,#plot-area) svg>rect[fill=white]{fill:var(--canvas)}
+#workspace :is(.plot-area,#plot-area) svg circle[stroke=white]{stroke:var(--canvas)}
+#workspace :is(.plot-area,#plot-area) svg circle[fill="#e74a12"]{fill:var(--wb-trace,#ffb337)}
+#workspace :is(.plot-area,#plot-area) svg circle[fill="#505159"]{fill:var(--wb-label,#bcbcbc)}
+#workspace #run-folder select{padding-right:5px;text-overflow:ellipsis}
+#workspace #setup label:has(#coolant){grid-template-columns:36% 64%}
+#workspace #filter>div{background:var(--wb-field-bg,#242424)}
+#workspace #setup-page #setup{padding:0}
+#figure .drawing .zoom-rail{bottom:10px;left:9px;right:auto;width:auto;height:auto;gap:2px;background:var(--wb-field-bg,#232323);padding:3px;border-radius:8px}
+#figure .drawing .zoom-rail button{justify-content:center;min-width:63px;min-height:25px;font:12px "Segoe UI"}
+#figure .drawing .zoom-rail #zoom{display:none}
+#figure .drawing .zoom-rail button[aria-pressed=true]{outline:none;border:0;text-decoration:none;background:var(--wb-selected,#404040)}
+#workspace #run-tabs button,#workspace #run-tabs [aria-selected=true]{height:30px;min-height:30px}
+#workspace #setup .bar{display:flex}
+#workspace #setup .bar button{flex:1}
+#workspace #setup .bar #run{flex:1.4}
+#workspace #setup .bar #reset-inputs{white-space:nowrap}
+#workspace #setup .bar #reset-inputs svg{display:none}
+#figure .drawing{--rail:0px}
+#figure #viewport .drawing #navigation{top:90px;right:10px}
+#figure #viewport .drawing #orientation{top:6px;right:8px}
+#figure #viewport .drawing #navigation button{min-height:28px;width:29px}
+#figure #viewport .drawing #navigation{gap:2px}
+#figure .drawing:has(#bundle-svg:not([data-level="2"]):not([data-level="3"]))+.view-footer:after{content:'Drag to rotate'}
+@container (height < 310px){
+ #figure #viewport .drawing #navigation{top:64px;grid-template-columns:repeat(2,29px)}
+ #figure #viewport .drawing #orientation{height:54px;width:54px}
+}
+@media(max-width:900px){
+ #figure .drawing .zoom-rail button{min-width:50px;font-size:11px}
+ #workspace #results .bar h2{display:none}
+ #figure .view-footer:has(#annotations[hidden]):after{content:'Select a pin to toggle'}
+}
+#run-folder{border:0;padding:0 16px 16px;background:var(--surface)}
+#setup{flex:1;display:flex;flex-direction:column;border:none}
+#setup .fields{grid-template-columns:1fr;gap:14px}
+#setup label{display:grid;grid-template-columns:43% 57%;align-items:center}
+#setup label :is(select,input){margin:0;width:100%;text-align:right}
+#setup .power-row{display:flex;flex-direction:column;align-items:stretch;flex:1;padding:14px 0 0;border-top:1px solid var(--edge)}
+#setup .fields label:nth-child(2){grid-area:auto}
+#allocation{display:flex;flex-direction:column;gap:12px}
+#allocation div,#allocation div+div{display:flex;justify-content:space-between;align-items:center;padding:0;border:0}
+#allocation dd,#allocation small{font:500 14px "Segoe UI";color:var(--wb-text,#efefef)}
+#setup .bar{margin:16px 0 0}
+#setup .bar button{height:38px}
+#setup #run{flex:1}
+#setup :is(#invalid,#warning),#results .pending{color:var(--wb-trace,#ffbf73)}
+#workspace #results{background:var(--canvas)}
+#workspace #results>.bar{padding:5px 12px;border-bottom:1px solid var(--edge)}
+#workspace #results :is(button,select,summary){font-size:13px;min-height:28px;height:30px}
+#workspace .timeline{padding:8px 14px;min-height:44px}
+#workspace #results #plot-area{flex:1;min-height:100px}
+#results .pending{position:absolute;top:47px;left:70px;z-index:2;background:var(--wb-field-bg,#242424);padding:4px 8px;border-radius:4px;font-size:12px}
+#workspace .plot-legend span,#workspace #legend{background:var(--canvas);color:var(--wb-text,#ddd)}
+#workspace :is(.plot-area,#plot-area,.plot-legend,#legend) text{fill:var(--wb-label,#ccc);font-family:"Segoe UI",Arial}
+#workspace [stroke="#19191c"]{stroke:var(--wb-muted,#888)}
+#workspace [stroke="#dedfe2"]{stroke:var(--wb-hover,#353535)}
+#workspace [stroke="#e74a12"]{stroke:var(--wb-trace,#ffb337)}
+#workspace [stroke="#505159"]{stroke:var(--wb-label,#bcbcbc)}
+#workspace [stroke="#183e5c"]{stroke:var(--wb-blue-trace,#91bcff)}
+#workspace [stroke="#62778d"]{stroke:var(--wb-green-trace,#8fc2b9)}
+#workspace :is(.readings,#readings){scrollbar-color:var(--wb-strong-line,#565656) #222}
+#workspace :is(.readings,#readings) :is(th,td){background:var(--wb-panel,#1c1c1c);color:var(--wb-text,#dedede);border-color:var(--wb-line,#333);font-size:13px}
+#workspace :is(.readings,#readings) th,#workspace :is(.readings,#readings) tr.current td{background:var(--wb-hover,#343434);color:var(--wb-text,white)}
+#workspace #tables{flex-wrap:wrap}
+#workspace #tables button{padding:0 8px}
+#workspace .page select{max-width:100%}
+#workspace #method-dialog,body #method-dialog{background:var(--wb-field-bg,#232323);color:var(--wb-text,white)}
+@media(min-width:761px){
+}
+@media(max-width:760px){
+ main .spread{display:flex;flex-direction:column;height:auto}
+ #figure:not(.expanded){height:370px;flex:none}
+ #workspace{overflow:visible}
+ #workspace #results{margin:16px -16px 0;position:relative}
+ #workspace #results #plot-area,.plot-area{flex-basis:260px}
+ #workspace #run-tabs button{padding:0 2px}
+ #workspace .pane-slot{min-height:auto}
+ #workspace .timeline{padding-inline:0}
+ #workspace #results>.bar{gap:5px}
+ #workspace .readings{flex-basis:260px}
+}
+}
+</style><style>
+:root{color-scheme:var(--wb-mode,dark);--ink:var(--wb-text,#eee);--secondary:var(--wb-label,#b9babd);--faint:var(--wb-line,#393a3d);--blue:#3979cf;--edge:var(--wb-line,#38393d);--surface:var(--wb-panel,#202124);--orange:#ff6532}
+body{background:var(--wb-gutter,#111214);color:var(--wb-text,#eee);font:14px "Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
+body [hidden]{display:none!important}
+#bar,#bar nav,.group,.row,.buttons,.transport,.plothead,.brand{display:flex;align-items:center;gap:10px}
+#bar{height:54px;background:var(--wb-panel,#1b1c1f);border-bottom:1px solid var(--wb-line,#050506);padding:0 18px;gap:4vw}
+.brand{font-size:16px;white-space:nowrap;font-weight:600}
+.brand svg{width:27px;height:28px;stroke:var(--wb-text,#ddd)}
+.brand small{font-size:13px;font-weight:400;color:var(--wb-label,#b9babf);border-left:1px solid var(--wb-line,#494a4e);padding-left:12px}
+#bar nav{height:100%;gap:3px}
+#bar button,.bench button,.bench select{background:transparent;color:var(--wb-label,#c9cbd0);border:1px solid transparent;border-radius:5px;padding:0 12px;font:500 13px "Segoe UI",Arial;min-height:32px;cursor:pointer}
+#bar b{font-weight:500;color:var(--wb-muted,#989ba2);margin-right:8px;font-size:12px}
+#bar [aria-pressed=true] b{color:var(--wb-focus,#83b3ff)}
+#bar button:hover,.bench button:hover{background:var(--wb-hover,#34363a);color:var(--wb-text,white)}
+#bar #help{margin-left:auto;border-color:var(--wb-line,#414247)}
+body :focus-visible{outline:2px solid var(--wb-focus,#88baff)!important;outline-offset:-2px}
+#desk{display:grid;grid-template-columns:minmax(0,1fr) clamp(315px,25vw,398px);grid-template-rows:minmax(390px,1fr) clamp(218px,32vh,355px);gap:4px;height:calc(100dvh - 54px);min-height:625px;padding:4px;background:var(--wb-hover,#363636)}
+#desk>section,#desk>.bench{border:1px solid var(--edge);border-radius:5px;background:var(--surface);min-height:0;min-width:0}
+#desk #figure{height:auto;padding:0;margin:0}
+#desk .identity{display:none}
+#desk #viewport{border:0;background:var(--wb-panel,#242528)}
+#desk #camera-tools{padding:6px 12px;background:var(--wb-panel,#202124)}
+#desk #fig-title{font:600 14px "Segoe UI",Arial;color:var(--wb-text,white)}
+#desk .drawing{--rail:0px;background:var(--wb-paper,#181818)}
+#desk #bundle-svg{width:100%}
+#desk #figure :is(button,select),#desk #figure .picker{color:var(--wb-text,#eee);background-color:var(--wb-field-bg,#292a2d);border-color:var(--wb-line,#48494c);border-radius:4px}
+#desk #figure button:hover,#desk #figure button[aria-pressed=true]{background-color:var(--wb-selected,#405981)}
+#desk #navigation svg,#desk .tools svg{color:var(--wb-text,white);stroke:currentColor}
+#desk .view-footer{background:var(--wb-panel,#202124);height:auto;min-height:42px;border-top:1px solid var(--edge)}
+#desk .view-footer:has(#annotations[hidden])::after{content:'Select a pin to toggle failure  ·  Drag to rotate';color:var(--wb-label,#b7b9bf);font-size:12px;margin-left:auto;margin-right:6px}
+#desk #read-pin{background:var(--wb-paper,#151618);color:var(--wb-text,white)}
+#desk #viewport.full{position:fixed;inset:0;z-index:8}
+#side{grid-area:1/2/3/3;display:flex;flex-direction:column;overflow:auto}
+#side h2,.plothead h2{font:600 14px "Segoe UI",Arial;letter-spacing:0}
+#side h2{padding:14px 16px;border-bottom:1px solid var(--edge)}
+#side>div,#side form{padding:16px}
+#side #failed{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+#failed button{padding:0 9px;background:#332b22;color:var(--wb-trace,#ffbf6c);border-color:#6b5030;min-height:28px}
+.row,.plothead{justify-content:space-between}
+.muted,#note,.row span{color:var(--wb-label,#b7bac0);font-size:13px}
+#side .group{background:var(--wb-well,#141517);margin:0 16px;padding:3px;gap:2px;border-radius:6px}
+.group button{flex:1}
+.group button[aria-pressed=true]{color:var(--wb-text,white);background:var(--wb-selected,#36383e)}
+#side form{display:flex;flex-direction:column;gap:12px;flex:1}
+#side label{display:grid;align-items:center;grid-template-columns:1fr 44%;gap:6px;color:#dedfe2;font-size:13px}
+#side input,#side select{width:100%;min-width:0;height:34px;padding:0 9px;background:var(--wb-paper,#151618);border:1px solid var(--wb-line,#45464b);border-radius:5px;color:var(--wb-text,white);font:14px "Segoe UI";text-align:right}
+#side hr{width:100%;border:none;border-top:1px solid var(--edge);margin:5px 0}
+#side strong{font-weight:500}
+#note{line-height:1.5;margin-bottom:auto}
+.buttons button{border-color:var(--wb-line,#46474b);min-height:38px}
+.buttons #runNow{flex:1;background:#2864bd;color:var(--wb-text,white);border-color:#4685e1;font-weight:600}
+.buttons #runNow:hover{background:#3577da}
+#plot{display:flex;flex-direction:column;overflow:hidden}
+.plothead,.transport{padding:6px 14px;background:var(--wb-panel,#202124)}
+.plothead button{min-height:26px;border-color:var(--wb-line,#47484f);font-size:12px}
+.plothead output{color:var(--wb-trace,#ffb745);margin-left:auto}
+#chart{display:block;width:100%;flex:1;min-height:0;background:var(--wb-paper,#17181a);cursor:crosshair}
+.transport{border-top:1px solid var(--wb-line,#343538)}
+.transport input{flex:1;min-width:40px;accent-color:#629af2}
+.transport button{background:var(--wb-hover,#303135);min-height:28px}
+.transport output{min-width:60px;text-align:right}
+dialog{max-width:min(460px,92vw);background:var(--wb-panel,#222326);color:var(--wb-text,#efefef);border:1px solid var(--wb-line,#494a4d);border-radius:8px;line-height:1.6;padding:22px}
+dialog::backdrop{background:#0009}
+dialog p,#data p{margin:14px 0}
+
+@media(max-width:960px){.brand small,#bar b{display:none}#bar{gap:8px;padding:0 8px}#bar button{padding:0 8px}}
+@media(max-width:760px){#bar{height:auto;flex-wrap:wrap;padding-top:6px}#bar nav{order:3;width:100%;height:38px}#bar nav button{flex:1;padding:0 3px;font-size:12px}#desk{height:auto;display:flex;flex-direction:column}#desk #figure{height:390px;flex:none}#plot{height:260px;order:1}#side{overflow:visible}#desk .view-footer:has(#annotations[hidden])::after{content:'Select a pin to toggle'}}
+</style><style id="theme">
+:root{color-scheme:var(--wb-mode,dark);--canvas:var(--wb-paper,#181818);--surface:var(--wb-panel,#1c1c1c);--field:var(--wb-field-bg,#262626);--edge:var(--wb-hover,#363636);--ink:var(--wb-text,#efefef);--secondary:var(--wb-muted,#b6b6b6);--faint:var(--wb-hover,#363636);--rail-size:clamp(334px,26vw,412px);--graph:clamp(224px,32vh,355px)}
+body{font:14px "Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink);background:var(--canvas)}
+body [hidden]{display:none!important}
+#bar,#desk #side,#workspace,#figure #camera-tools,#figure .view-footer,#desk .plothead,#desk .transport,#results .bar,.timeline{background:var(--surface)}
+#bar{padding:0 16px;gap:20px;border-color:var(--edge);height:58px}
+#bar nav,#side .group,#workspace #run-tabs,#workspace #tables{display:flex;align-items:center;gap:2px;background:var(--field);border:0;padding:3px;border-radius:9px;height:auto}
+#bar nav{margin:auto}
+@media(min-width:960px){#bar{display:grid;grid-template-columns:1fr auto 1fr}#bar #help{justify-self:end}}
+#bar #help{color:var(--wb-label,#ccc)}
+#desk #figure #camera-tools button:hover,#desk #figure #navigation button:hover{background:var(--wb-hover,#333)}
+#desk #figure #viewport.full{background:var(--wb-paper,#181818)}
+#desk .transport button{padding:0 7px}
+#desk #plot .plothead button{padding:0 8px}
+#desk #side input:invalid{border-color:var(--wb-warning,#e39870)}
+#desk #side input,#side select{font-variant-numeric:tabular-nums}
+#desk #figure #orientation,#figure #orientation{background:var(--wb-panel,#1c1c1c)}
+#desk #figure #navigation button[aria-pressed=true],#figure #navigation button[aria-pressed=true]{background:var(--wb-selected,#404040)}
+
+#bar #help{margin-left:0;border:0}
+#bar nav button,#side .group button,#workspace #run-tabs button,#workspace #tables button{border:0;border-radius:6px;min-height:30px;height:30px;background:transparent;color:var(--wb-label,#bbb);font:500 13px "Segoe UI",Arial;padding:0 12px;white-space:nowrap}
+#bar nav button:hover,#side .group button:hover,#workspace #run-tabs button:hover,#workspace #tables button:hover{background:var(--wb-hover,#303030);color:var(--wb-text,white)}
+#bar nav button[aria-pressed=true],#side .group button[aria-pressed=true],#workspace #run-tabs [aria-selected=true],#workspace #tables [aria-pressed=true]{background:var(--wb-selected,#404040);color:var(--wb-text,#fafafa)}
+#run-tabs button:after{display:none}
+#bar b{display:none}
+#desk,main .spread{background:var(--edge);display:grid;grid-template-columns:minmax(0,1fr) var(--rail-size);grid-template-rows:minmax(390px,1fr) var(--graph);padding:0;gap:1px;border:0;min-height:630px}
+#desk,
+#desk>section,#desk>.bench,main #figure,#figure #viewport{border:0;border-radius:0;min-width:0;min-height:0;background:var(--canvas);padding:0}
+#desk #figure .drawing,#figure .drawing,#figure #orientation,#desk #chart,#plot-area,.plot-area{background:var(--canvas);border-color:var(--edge)}
+#figure #camera-tools,#desk #camera-tools{padding:7px 14px;border-color:var(--edge)}
+#figure #fig-title,#desk #fig-title,#workspace h2,#side h2,.plothead h2{font:600 14px "Segoe UI",Arial;letter-spacing:0;color:var(--wb-text,#eee)}
+#figure .view-footer{height:auto;min-height:42px;border-top:1px solid var(--edge)}
+#figure .lens button,#desk #figure .lens button,#figure #navigation button,#desk #figure #navigation button,#figure #camera-tools :is(button,select,.picker),#desk #figure #camera-tools :is(button,select,.picker),#figure #annotations button,#figure .zoom-rail button,#workspace button,.bench .buttons button,.bench .transport button,.bench .plothead button,dialog button{background:transparent;color:var(--wb-label,#cecece);border:1px solid transparent;border-radius:6px;text-decoration:none}
+#figure .zoom-rail button[aria-pressed=true],#figure #navigation button[aria-pressed=true],#desk #figure #navigation button[aria-pressed=true],#figure button:hover,#desk #figure button:hover,#workspace button:hover,.bench button:hover,#bar #help:hover{background:var(--wb-hover,#363636);color:var(--wb-text,white)}
+#figure :is(.tools,#navigation,.lens) svg,#workspace button svg{stroke:currentColor;stroke-width:1.55}
+#figure #read-pin,#desk #figure #read-pin,#legend,#workspace #filter>div,dialog{background:var(--wb-field-bg,#262626);color:var(--wb-text,#eee);border-color:var(--wb-line,#424242);box-shadow:none}
+#figure #orientation button,#desk #figure #orientation button{background:var(--wb-hover,#363636);border-color:var(--wb-strong-line,#555);color:var(--wb-text,#eee)}
+#figure #orientation button.negative,#desk #figure #orientation button.negative{background:var(--wb-muted,#888);border-color:var(--wb-line,#888)}
+#figure .view-footer:has(#annotations[hidden]):after{content:'Select a pin to toggle failure  ·  Drag to rotate';color:var(--wb-muted,#aaa);font-size:12px;margin-left:auto;margin-right:6px}
+#side input,#side select,#workspace #run-folder :is(input[type=number],select,summary){background:var(--field);appearance:auto;font:14px "Segoe UI";color:var(--wb-text,#efefef);border:1px solid var(--wb-line,#3c3c3c);border-radius:7px;min-width:0;min-height:34px;height:34px;padding:0 9px;caret-color:var(--wb-text,white)}
+#side input:hover,#side select:hover,#workspace #run-folder :is(input[type=number],select):hover{border-color:var(--wb-strong-line,#626262)}
+#side #runNow,#workspace #run{color:#202020;background:var(--wb-text,#eee);border:0;border-radius:8px;font-weight:600}
+#side #runNow:hover,#workspace #run:hover{background:var(--wb-text,#dcdcdc)}
+#side .buttons button[type=reset],#workspace #reset-inputs{border-color:var(--wb-line,#424242);border-radius:8px}
+#side #failed:empty{display:none}
+#failed button{background:var(--wb-field-bg,#292929);border-color:var(--wb-line,#414141);color:var(--wb-text,#eee)}
+#desk #side h2,#workspace:before{display:block;padding:15px 17px;font:600 14px "Segoe UI";border-bottom:1px solid var(--edge)}
+#side form{gap:14px}
+#side label,#setup label,#allocation dt,.row span,#note,.status{color:var(--wb-label,#c2c2c2);font:13px/1.5 "Segoe UI",Arial}
+#side #note{color:var(--wb-muted,#aaa)}
+#side .row strong{font-weight:500}
+#side #runNow,#bar #help,#desk .transport button,#side .buttons button{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.lineIcon{width:17px;height:17px;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;fill:none}
+#scrub,#time,#trace-ids input{accent-color:var(--wb-label,#c2c2c2)}
+#time::-webkit-slider-runnable-track{background:var(--wb-strong-line,#555)}
+#time::-webkit-slider-thumb{background:var(--wb-text,#ddd);border:0}
+:focus-visible{outline:2px solid var(--wb-muted,#aaa)!important;outline-offset:-2px}
+@media(max-width:760px){
+ #bar{height:auto;gap:6px;padding:6px 10px 8px;justify-content:space-between}
+ #bar nav{margin:0;width:100%}
+ #bar nav button{padding:0 3px;font-size:12px}
+ #desk{display:flex;height:auto}
+ 
+ #desk #figure{height:370px}
+ #figure .view-footer:has(#annotations[hidden]):after{content:'Select a pin to toggle'}
+}
+
+/* Assembly and results above a shared setup strip. */
+@media screen{
+body #desk,body main .spread{
+ display:grid;grid-template-columns:clamp(38%,calc(100dvh - 210px),49%) minmax(0,1fr);
+ grid-template-rows:minmax(460px,1fr) auto;min-height:0;gap:1px;background:var(--wb-hover,#343434);
+}
+body #desk{height:calc(100dvh - 58px);min-height:575px}
+body main .spread{height:100dvh;min-height:575px}
+body #desk #figure,body main .spread #figure:not(.expanded){grid-area:1/1;min-width:0;min-height:0;height:auto}
+body #desk #side,body main #workspace{grid-area:1/2;display:flex;flex-direction:column;min-width:0;min-height:0;overflow:auto;background:var(--wb-panel,#1c1c1c)}
+#figure .drawing [fill="url(#steel)"]{fill:#d5d5d7}
+#figure .drawing [fill="url(#inactive)"]{fill:#858589}
+#figure .drawing #orientation{background:var(--wb-panel,#1c1c1c)}
+#workspace:before{display:none}
+#desk #side .group,#workspace .folder-strip{margin:14px 16px 0;align-self:flex-start}
+#desk #side .group{padding:3px}
+#workspace #run-tabs button,#desk #side .group button{min-width:84px;padding-inline:12px;font-size:13px}
+#side #stats,#workspace #allocation{display:flex;flex-direction:row;gap:0;align-items:stretch;margin:0;padding:18px 16px 12px}
+#workspace #allocation{padding-inline:0}
+#side #stats .row,#workspace #allocation div{display:flex;flex:1;flex-direction:column;align-items:flex-start;gap:4px;padding:0;border:0}
+#side #stats .row strong,#workspace #allocation dd{font:500 clamp(16px,1.4vw,21px) "Segoe UI";white-space:nowrap}
+#side #stats .row span,#workspace #allocation dt{color:var(--wb-muted,#aaa);font-size:12px}
+#side #summary{padding:0 16px 10px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+#side #summary #note{margin:0;font-size:12px}
+#side #summary #failed{margin:0;flex-wrap:nowrap;overflow:auto;max-width:42%}
+#side #failed button{white-space:nowrap;min-height:25px;font-size:12px}
+#side #plot{flex:1;min-height:240px;display:flex;flex-direction:column;border-top:1px solid var(--wb-line,#343434)}
+#side .plotbody{flex:1;position:relative;min-height:140px}
+#side #chart,#side #basicData{position:absolute;inset:0;width:100%;height:100%;overflow:auto;background:var(--wb-paper,#181818)}
+#side #basicData table{border-collapse:collapse;width:100%;font-size:13px;text-align:right}
+#side #basicData :is(th,td){padding:8px 12px;border-bottom:1px solid var(--wb-line,#333)}
+#side #basicData th{background:var(--wb-field-bg,#252525);position:sticky;top:0;font-weight:500}
+#side .transport,#workspace .timeline{min-height:46px;border-top:1px solid var(--wb-line,#333)}
+#workspace #run-folder{padding:0 16px}
+#workspace #results{position:relative;min-height:240px;inset:auto;height:auto;border-top:1px solid var(--wb-line,#333)}
+#workspace:has(#setup-page:not([hidden])) #results,#workspace:has(#setup-page:not([hidden])) .timeline{position:relative;inset:auto;height:auto}
+#workspace #results>.bar{padding:8px 0;gap:6px}
+#workspace #results>.bar h2{display:block}
+#workspace #results .downloads button{min-width:auto;padding:0 7px}
+#workspace #results .bar select{max-width:160px}
+#workspace #results .pending{top:56px}
+#workspace .timeline{padding:0}
+#workspace .page{min-height:340px}
+body #desk #config,body main #setup.controls{grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px 24px;background:var(--wb-panel,#1c1c1c);margin:0;padding:20px 22px 23px;flex:none;border:none}
+#desk #config .fields,main #setup.controls .fields{display:flex;align-items:flex-end;gap:14px;margin:0;min-width:0}
+#config .fields>*,main #setup.controls .fields>*{flex:1;min-width:0}
+#config .fields label,main #setup.controls label{display:flex;flex-direction:column;align-items:stretch;gap:7px;color:var(--wb-label,#c5c5c5);font:13px "Segoe UI",Arial;white-space:nowrap}
+#config .fields :is(input,select),main #setup.controls .fields :is(input,select){appearance:auto;width:100%;min-width:0;height:37px;min-height:37px;margin:0;padding:0 10px;text-align:left;background:var(--wb-field-bg,#262626);border:1px solid var(--wb-line,#414141);color:var(--wb-text,#eee);border-radius:7px;font:14px "Segoe UI",Arial;caret-color:var(--wb-text,white)}
+#config .fields input:invalid{border-color:var(--wb-warning,#dc8e5d)}
+#config .buttons,main #setup.controls .power-row{align-self:end;display:flex;align-items:center;gap:9px;border:0;margin:0;padding:0}
+main #setup.controls .power-row .bar{display:flex;flex-wrap:nowrap;padding:0;margin:0;gap:9px}
+#config .buttons button,main #setup.controls .bar button{display:flex;align-items:center;justify-content:center;gap:8px;height:37px;min-height:37px;white-space:nowrap;padding:0 16px;font:500 13px "Segoe UI";border:1px solid var(--wb-line,#444);color:var(--wb-text,#ddd);border-radius:8px;background:transparent;cursor:pointer}
+main #setup.controls #reset-inputs svg{display:none}
+#desk #config #runNow,main #setup.controls #run{background:var(--wb-text,#eee);color:#202020;min-width:146px;border:0;font-weight:600}
+main #setup.controls #run svg{stroke:currentColor;fill:currentColor}
+#config .buttons button:hover,main #setup.controls .bar button:hover{filter:brightness(.9)}
+main #setup.controls p{grid-column:1/-1;margin:0}
+@media(max-width:1120px){
+ body #desk #config,body main #setup.controls{padding:14px;gap:14px}
+ #config .fields label,main #setup.controls label{font-size:12px}
+ #desk #config .fields,main #setup.controls .fields{gap:9px}
+ #side #stats .row span{font-size:11px}
+ body #desk,body main .spread{grid-template-columns:43% minmax(0,1fr)}
+ #desk #config #runNow,main #setup.controls #run{min-width:0;padding-inline:10px}
+}
+@media(max-width:1000px){
+ #desk #config .fields,main #setup.controls .fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+ body #desk,body main .spread{min-height:650px}
+ #workspace #run-tabs button{min-width:0}
+ #figure .view-footer:has(#annotations[hidden]):after,#desk .view-footer:has(#annotations[hidden]):after{content:'Select a pin to toggle'}
+}
+@media(max-width:760px){
+ body #desk,body main .spread{display:flex;flex-direction:column;height:auto}
+ body #desk #figure,body main .spread #figure:not(.expanded){height:clamp(355px,95vw,470px);flex:none}
+ body #desk #config,body main #setup.controls{order:1;grid-template-columns:1fr}
+ #desk #config .fields,main #setup.controls .fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #config .buttons,main #setup.controls .power-row,main #setup.controls .bar{width:100%}
+ main #setup.controls #run{flex:1}
+ body #desk #side,body main #workspace{order:2;overflow:visible}
+ #desk #side #plot,#workspace #results{min-height:320px;margin:0}
+ #workspace #run-tabs button{padding-inline:7px;font-size:12px}
+ #workspace .folder-strip{margin-inline:10px}
+ #workspace #results>.bar h2{flex-basis:100%}
+ #workspace #results .bar select{max-width:135px}
+ #side #stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+ #workspace #results #plot-area{flex-basis:240px}
+ #side #basicData{font-size:12px}
+ #figure .drawing .zoom-rail button{min-width:46px}
+}
+}
+@media screen{
+html,body{background:var(--wb-paper,#181818)}
+body #desk,body main .spread{
+ padding:6px;gap:6px;background:var(--wb-gutter,#111);grid-template-rows:minmax(415px,1fr) auto
+}
+body #desk #figure,body main .spread #figure:not(.expanded),body #desk #side,body main #workspace,body #desk #config,body main #setup.controls{
+ border:1px solid var(--wb-line,#303030);border-radius:10px;overflow:clip
+}
+body #desk #side,body main #workspace{overflow:auto}
+body #desk #figure:has(.full),body main .spread #figure:has(.maximized),body main #workspace:has(.maximized){overflow:visible}
+#figure #viewport .drawing .zoom-copy,#figure .drawing,#figure #viewport.maximized,#workspace #run-folder.maximized,body .zoom-copy{background:var(--wb-paper,#181818)!important}
+#figure .drawing [fill^="url(#"][fill*="steel"]{fill:#d2d2d4}
+#figure .drawing [fill^="url(#"][fill*="inactive"]{fill:#858589}
+#figure .view-footer:has(#annotations[hidden])::after,#desk .view-footer:has(#annotations[hidden])::after{display:none}
+#figure .view-footer:has(#annotations[hidden]){justify-content:center}
+#desk #figure .lens button,#figure .lens button{font-size:15px}
+#side #summary:has(#failed:empty){padding-bottom:8px}
+#bar nav,#desk #side .group,#workspace #run-tabs,#workspace #tables{gap:4px;padding:4px;background:var(--wb-well,#141414)}
+#bar nav button,#desk #side .group button,#workspace #run-tabs button,#workspace #tables button{background:var(--wb-field-bg,#232323)}
+#bar nav button:hover,#desk #side .group button:hover,#workspace #run-tabs button:hover,#workspace #tables button:hover{background:var(--wb-hover,#303030)}
+#bar nav button[aria-pressed=true],#desk #side .group button[aria-pressed=true],#workspace #run-tabs [aria-selected=true],#workspace #tables [aria-pressed=true]{background:var(--wb-selected,#414141)}
+#desk #side #stats{padding-top:14px}
+#side #plot .plothead{padding:10px 14px}
+#workspace #results .bar,#workspace #run-folder,#workspace #results{background:var(--wb-panel,#1c1c1c)}
+#workspace #results .bar{padding-block:10px}
+#desk .transport button,#desk #side .plothead button{border-color:var(--wb-line,#383838)}
+#workspace .timeline,#desk .transport{min-height:48px}
+body #desk #config,body main #setup.controls{padding:17px 20px 19px}
+#desk #config #runNow,main #setup.controls #run{min-width:105px}
+#workspace #run-folder #results .pending{position:static;padding:4px 0;background:transparent}
+#sensor-tools,.sensor-controls,#sensor-tools :is(select,button){background:var(--wb-panel,#212121);color:var(--wb-text,#ddd);border-color:var(--wb-line,#454545)}
+#sensor-tools button[aria-pressed=true]{background:var(--wb-selected,#454545);color:var(--wb-text,white)}
+#figure #annotations{overflow-wrap:anywhere}
+#figure .view-footer:has(#annotations:not([hidden])){flex-wrap:wrap;padding:8px}
+#figure .view-footer #annotations{min-width:min(240px,100%);border:0;padding:0}
+#figure .drawing .zoom-rail{z-index:3}
+#figure #viewport .drawing #navigation{z-index:3}
+#figure #viewport .drawing #orientation{z-index:3}
+#desk #figure #viewport .drawing #bundle-svg{width:100%}
+@media(max-width:1000px){
+ #workspace #run-tabs button{padding-inline:7px}
+ #workspace #run-folder{padding-inline:10px}
+ body #desk #config,body main #setup.controls{padding:12px}
+}
+@media(max-width:760px){
+ body #desk #side,body main #workspace{overflow:visible}
+ #workspace #run-tabs button{min-width:0;padding:0 5px}
+ #bar nav button{font-size:12px;padding:0 3px}
+ #workspace .folder-strip{align-self:stretch}
+ #workspace #run-tabs{flex-wrap:wrap}
+ #desk #config .fields,main #setup.controls .fields{gap:10px}
+ #config .fields label,main #setup.controls label{white-space:normal}
+ #workspace #results>.bar{flex-wrap:wrap}
+ #desk #plot .plothead{padding:8px;gap:4px}
+ #desk #plot .plothead h2{font-size:12px}
+}
+}
+@media screen{
+#figure #viewport .view-footer{gap:8px;flex-wrap:wrap;padding:7px 10px;justify-content:space-between}
+#desk #figure #viewport .view-footer{justify-content:center}
+#figure #viewport .view-footer .zoom-rail{position:static;display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:start;transform:none;height:auto;width:auto;border:0;gap:3px;padding:3px;background:var(--wb-well,#141414);border-radius:8px}
+#figure #viewport .view-footer .zoom-rail #zoom{display:none}
+#figure #viewport .view-footer .zoom-rail button{width:auto;min-width:0;min-height:27px;font:12px "Segoe UI";padding:0 8px;display:flex;align-items:center;justify-content:center;color:var(--wb-label,#ccc);border:0;border-radius:5px;text-decoration:none;outline-offset:-2px;background:var(--wb-field-bg,#232323)}
+#figure #viewport .view-footer .zoom-rail button:hover{background:var(--wb-hover,#333);color:var(--wb-text,white)}
+#figure #viewport .view-footer .zoom-rail button[aria-pressed=true]{color:var(--wb-text,#fff);background:var(--wb-selected,#414141)}
+#figure .view-footer #annotations:not([hidden]){flex-basis:100%}
+#figure .drawing :is(#pin-rod,#bundle-svg) text:not([text-anchor=middle]),#figure .drawing :is(#pin-rod,#bundle-svg) text[y="31"],#figure .drawing #bundle-svg text[y="503"],#figure .drawing #bundle-svg[data-level="0"] text{fill:var(--wb-text,#ddd);stroke:var(--wb-paper,#181818);stroke-width:2px;paint-order:stroke}
+#figure .drawing #bundle-svg[data-level="0"] .loop-dimensions :is(path,line),#figure .drawing #pin-rod polyline{stroke:var(--wb-muted,#aaa)}
+#figure .drawing [data-pin] text{stroke:none;fill:#18181a}
+#figure #orientation svg text{fill:var(--wb-text,#eee)}
+#figure #viewport .drawing #navigation button:hover,#figure #viewport .drawing #navigation button[aria-pressed=true]{background:var(--wb-selected,#393939);color:var(--wb-text,#fafafa)}
+#figure #viewport #sensor-tools select,#figure #viewport #camera-tools select{color-scheme:var(--wb-mode,dark);background-color:var(--wb-panel,#1c1c1c)}
+#figure #viewport #sensor-tools #sensor-description:empty{display:none}
+#figure #viewport .drawing .zoom-copy text:not([text-anchor=middle]){fill:var(--wb-text,#ddd)}
+#figure .view-footer .lens{margin-left:auto}
+#desk #figure .view-footer .lens{margin:0}
+#desk #plot .transport input{accent-color:var(--wb-muted,#aaa)}
+#workspace .readings,#workspace #readings{scrollbar-color:var(--wb-strong-line,#555) #242424}
+@media(max-width:760px){
+ #figure #viewport .view-footer .zoom-rail button{font-size:11px;padding:0 6px}
+ body main .spread #figure:not(.expanded){height:clamp(425px,98vw,530px)}
+ #figure #viewport .view-footer{padding:5px}
+ #desk #side #summary{flex-wrap:wrap}
+ #side #summary #failed{max-width:100%}
+}
+}
+body #desk #figure:has(#viewport.full),body main .spread #figure:has(#viewport.maximized),body main #workspace:has(#run-folder.maximized){position:relative;z-index:50;overflow:visible}
+body #desk #figure #viewport.full{position:fixed;inset:0;z-index:60;background:var(--wb-paper,#181818)}
+body #desk:has(#viewport.full) :is(#side,#config){visibility:hidden}
+body:has(#viewport.full){overflow:hidden}
+body #desk #side:has(#basicData:not([hidden])) #plotName{visibility:hidden}
+body #desk #side:has(#basicData:not([hidden])) .plothead::before{content:"Time series";font-weight:600;white-space:nowrap}
+body #desk #side:has(#basicData:not([hidden])) #plotName{display:none}
+#side .plothead button:last-child,#side #csvOut{margin-left:0}
+#side:has(#basicData:not([hidden])) #csvOut{margin-left:auto}
+body #desk #figure #navigation button:disabled{opacity:.4}
+@media(min-width:761px) and (max-width:1000px){
+ body #desk,body main .spread{min-height:590px}
+}
+@media(max-width:760px){
+ #desk #config .fields label:has(#volts),main #setup.controls .fields label:has(#coolant){grid-column:1/-1}
+ #desk #config:has(#thermal:not([hidden])) .fields label:has(#volts){grid-column:auto}
+}
+
+/* Both embedded documents use their own viewport height, excluding the phase bar. */
+body:has(#stage){display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+#bar{flex-shrink:0}
+#stage{position:relative;isolation:isolate;flex:1;min-height:0;background:var(--wb-paper,#181818)}
+#stage>#desk{position:absolute;inset:0;width:100%;height:100%;min-height:0;border:none;overflow:auto;background:var(--wb-gutter,#111)}
+#bar nav button{transition:background-color .12s,color .12s}
+#figure #viewport .drawing :is(#bundle-svg,#grid-plane,#pin-rod,.zoom-copy,#coolant){width:100%;height:100%}
+#figure #viewport .view-footer,#desk #figure #viewport .view-footer{min-height:49px}
+#figure #viewport .drawing{--rail:0px}
+@media(min-width:761px){
+ body #stage #desk,body main .spread{
+   grid-template-columns:clamp(38%,calc(var(--available,100dvh) - 126px),49%) minmax(0,1fr);
+   grid-template-rows:minmax(405px,1fr) auto
+ }
+ #stage{--available:calc(100dvh - 58px)}
+ body #stage #desk #figure,body main .spread #figure:not(.expanded){height:auto}
+ #desk #figure #camera-tools,#figure #camera-tools{height:48px;display:grid;align-items:center}
+ #figure #viewport .drawing :is(#bundle-svg,#grid-plane,#pin-rod,.zoom-copy,#coolant){width:94%!important;height:94%;top:3%;left:3%}
+}
+@media(max-width:1000px) and (min-width:761px){
+ body #stage #desk,body main .spread{grid-template-columns:43% minmax(0,1fr);grid-template-rows:minmax(410px,1fr) 166px}
+}
+@media(max-width:760px){
+ body #stage #desk #figure,body main .spread #figure:not(.expanded){height:clamp(425px,98vw,530px)}
+ #figure #viewport .view-footer,#desk #figure #viewport .view-footer{min-height:77px}
+}
+@media(prefers-reduced-motion:reduce){#bar nav button{transition:none}}
+
+@container (max-width:530px){
+ #figure #viewport .view-footer,#desk #figure #viewport .view-footer{min-height:84px}
+}
+#stage #desk #viewport.full{z-index:61}
+#stage:has(.full){isolation:auto}
+#stage #desk:has(.full){z-index:80}
+@media(prefers-reduced-motion:no-preference){
+ #desk .fields>*,#desk #stats .row{transition:color .12s}
+}
+</style><style>
+/* Three permanent tracks: one viewer, one output panel, and controls. */
+body main#stage{width:100%;margin:0;padding:0;max-width:none}
+body #stage #desk{grid-template-areas:"assembly output" "controls controls"}
+body #stage #desk #figure{grid-area:assembly;min-height:0;min-width:0}
+body #stage #desk :is(#side,#workspace){grid-area:output;min-height:0;min-width:0;overflow:auto}
+body #stage #desk :is(#setup,#config){grid-area:controls;min-width:0}
+#desk #figure #viewport .view-footer{justify-content:space-between}
+#desk #figure .view-footer .lens{margin-left:auto}
+#desk #figure #viewport .view-footer .zoom-rail{display:flex}
+#desk #figure .drawing #coolant{pointer-events:none}
+body:not([data-phase="3"]) #figure :is(#flow,[data-zoom="3"],[data-zoom="4"]){display:none!important}
+body:is([data-phase="0"],[data-phase="1"]) #desk #figure :is(.zoom-rail,#probes,#drawing-save){visibility:hidden;pointer-events:none}
+body:is([data-phase="0"],[data-phase="1"]) #desk #figure .zoom-rail{display:none!important}
+#desk #workspace #setup-page,#desk #workspace #data,#desk #workspace .page{min-height:0}
+#desk #workspace #run-folder{min-height:0;overflow:auto}
+#desk #workspace #run-folder.maximized{position:fixed;z-index:100;inset:0}
+#desk #workspace #run-folder .readings,#desk #workspace #readings{min-width:0;min-height:100px;overflow:auto}
+#desk #workspace #run-tabs button,#desk #side .group button{min-width:80px;font:13px "Segoe UI";height:31px}
+#desk #workspace #allocation,#desk #side #stats{height:70px;flex:none;padding-top:14px}
+#desk #workspace #allocation div{flex:0 0 25%}
+#desk #workspace #results{min-height:215px}
+#desk #workspace #results>.bar{min-height:49px}
+#desk #workspace #results #plot-area{min-height:145px}
+#desk #side #summary{min-height:36px}
+#desk #workspace #data .bar{flex-wrap:wrap}
+#desk #workspace #readings table{max-width:none}
+#desk #figure #navigation button{align-items:center;justify-content:center}
+#desk #figure #navigation button[hidden]{display:none}
+@media(max-width:760px){
+ body #stage #desk{display:flex;flex-direction:column}
+ body #stage #desk :is(#side,#workspace){flex:none;min-height:435px}
+ #desk #workspace #run-tabs button{min-width:0;padding-inline:7px;font-size:12px}
+ #desk #workspace #allocation div{flex:1}
+ #desk #workspace .pane-slot{min-height:340px}
+}
+</style><style>
+/* Changing a tab or moving focus into a table cannot size the assembly row. */
+#stage #desk #workspace .pane-slot,#stage #desk #workspace .folder{min-height:0;min-width:0}
+#stage #desk #workspace #data{overflow:auto}
+#stage #desk #workspace #tables{min-width:0}
+#stage #desk #workspace #setup-page{min-width:0}
+#stage #desk #viewport .view-footer .zoom-rail button{white-space:nowrap}
+#stage #desk #viewport .view-footer .zoom-rail{flex-wrap:nowrap;max-width:100%;overflow:auto}
+#stage #desk #viewport .view-footer .zoom-rail button{flex:none}
+#stage #desk #viewport .view-footer{min-height:49px}
+@container(max-width:530px){
+ #stage #desk #viewport .view-footer{min-height:85px}
+ #stage #desk #viewport .view-footer .zoom-rail button{font-size:11px;padding:0 6px}
+}
+#stage #desk #workspace #results>.bar{border-top:1px solid var(--wb-line,#333)}
+#stage #desk #workspace #allocation{height:106px;flex-shrink:0;padding-bottom:46px}
+#stage #desk #workspace #results,#stage #desk #workspace #plot-area{min-width:0}
+@media(min-width:761px){
+ #stage #desk #workspace #allocation div{flex:0 0 34%}
+ #stage #desk #workspace #results>.bar{flex-wrap:nowrap}
+ #stage #desk #workspace #results>.bar select{min-width:0}
+}
+@media(max-width:1000px){
+ #stage #desk #workspace #results>.bar{flex-wrap:wrap}
+}
+@media(max-width:760px){
+ #stage #desk #config .fields,#stage #desk #setup .fields{grid-auto-rows:minmax(62px,auto)}
+ #stage #desk #workspace #allocation{height:80px;padding-bottom:18px}
+}
+:root{view-transition-name:none}
+#desk #side,#desk #workspace{view-transition-name:results}
+#desk #config,#desk #setup{view-transition-name:controls}
+::view-transition-group(results),::view-transition-group(controls){animation-duration:180ms;animation-timing-function:ease-in-out}
+::view-transition-old(results),::view-transition-old(controls),::view-transition-new(results),::view-transition-new(controls){animation-duration:180ms}
+::view-transition{pointer-events:none}
+</style><style>
+.changing-theme *{transition:none!important}
+:root[data-theme="light"]{
+ --wb-mode:light;
+ --wb-paper:#ffffff;
+ --wb-panel:#ffffff;
+ --wb-gutter:#e6e8eb;
+ --wb-well:#e9ebee;
+ --wb-field-bg:#f7f8fa;
+ --wb-hover:#e9edf1;
+ --wb-selected:#fff;
+ --wb-text:#202328;
+ --wb-label:#454a52;
+ --wb-muted:#606772;
+ --wb-line:#dadde1;
+ --wb-strong-line:#a4a9b0;
+ --wb-trace:#c54613;
+ --wb-blue-trace:#215e9b;
+ --wb-green-trace:#14776e;
+ --wb-warning:#b53911;
+ --wb-focus:#2464ab;
+}
+.bar-actions{display:flex;align-items:center;justify-self:end;margin-left:auto;gap:4px}
+#bar .bar-actions button{display:inline-flex;align-items:center;gap:7px;padding:0 10px}
+#themeToggle svg{height:17px;width:17px;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;fill:none}
+[data-theme=light] .sun,[data-theme=dark] .moon{display:none}
+#bar #themeToggle{border:1px solid var(--edge);border-radius:7px}
+#bar #themeToggle:hover{background:var(--wb-hover,#333)}
+:root[data-theme=light] :is(#stage,#bar){--edge:#d9dde2;--faint:#e2e5e9}
+:root[data-theme=light] #desk #figure .drawing{background:#fafbfc!important}
+:root[data-theme=light] #desk #figure .drawing .zoom-copy{background:#fafbfc!important}
+:root[data-theme=light] #desk #config #runNow,:root[data-theme=light] #desk #setup #run{background:#25282d;color:white}
+:root[data-theme=light] #desk #config #runNow:hover,:root[data-theme=light] #desk #setup #run:hover{background:#393d43}
+:root[data-theme=light] #desk :is(#setup,#config) .fields :is(input,select){background:#f7f8fa;border-color:#d0d4da}
+:root[data-theme=light] :is(#bar nav,#side .group,#workspace #tables,#workspace #run-tabs,#desk #viewport .view-footer .zoom-rail) button{background:transparent;color:#515761}
+:root[data-theme=light] :is(#bar nav,#side .group,#workspace #tables,#workspace #run-tabs,#desk #viewport .view-footer .zoom-rail) button:hover{background:#f6f7f9}
+:root[data-theme=light] :is(#bar nav,#side .group,#workspace #tables,#workspace #run-tabs,#desk #viewport .view-footer .zoom-rail) button:is([aria-pressed=true],[aria-selected=true]){background:white;color:#1c1f23;box-shadow:0 1px 3px #20252c21}
+:root[data-theme=light] #workspace [stroke="#dedfe2"]{stroke:#e2e5e8}
+:root[data-theme=light] #workspace :is(.readings,#readings){scrollbar-color:#acb0b7 #f5f6f8}
+:root[data-theme=light] #desk #figure #navigation button[aria-pressed=true]{background:#e3e7ec}
+:root[data-theme=light] #figure #orientation button{background:#e6e9ee;border-color:#ccd0d6}
+:root[data-theme=light] #desk #plot :is(#csvOut,#svgOut):hover{background:#edeff2}
+:root[data-theme=light] #workspace #results .pending{color:#a53d0d}
+:root[data-theme=light] #desk :is(#scrub,#time,input[type=checkbox]){accent-color:#4c525a}
+:root[data-theme=light] :focus-visible{outline-color:#2464ab!important}
+@media(max-width:900px){
+ #bar .bar-actions button{padding-inline:7px}
+ #themeToggle span{display:none}
+}
+@media(max-width:380px){#bar .bar-actions{gap:0}#bar .bar-actions button{padding-inline:5px}}
+
+#desk #workspace #run-folder.maximized :is(.timeline,[data-table=settings]){display:none}
+#desk #workspace #run-folder.maximized{height:100dvh;width:100%;max-height:none;padding:14px}
+#desk #workspace #run-folder.maximized #data{display:flex;flex-direction:column;height:100%;min-height:0}
+#desk #workspace #run-folder.maximized #readings{flex:1;max-height:none}
+#desk #plot #expandResults{display:inline-flex;align-items:center;gap:6px}
+#expandResults svg,#runReport svg.lineIcon{height:16px;width:16px;stroke:currentColor;fill:none;stroke-width:1.6}
+body:has(#runReport[open]){overflow:hidden}
+#runReport[open]{--edge:1px solid var(--wb-line,#363636);position:fixed;inset:0;margin:0;box-sizing:border-box;width:100%;height:100dvh;max-width:none;max-height:none;border:0;border-radius:0;padding:0 clamp(12px,2.5vw,44px);background:var(--wb-paper,#181818);color:var(--wb-text,#eee);display:grid;grid-template-rows:auto auto clamp(198px,33vh,430px) minmax(185px,1fr);font:14px/1.4 "Segoe UI",sans-serif;font-variant-numeric:tabular-nums;overflow:auto}
+#runReport .reportBar{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:var(--edge);background:inherit;position:sticky;top:0;z-index:5}
+#reportTitle{margin-right:auto;font-size:17px;font-weight:600}
+#runReport button{background:var(--wb-field-bg,#252525);border:var(--edge);color:inherit;display:flex;align-items:center;gap:6px;border-radius:7px;font:500 13px "Segoe UI",sans-serif;padding:7px 11px;cursor:pointer}
+#runReport button:hover{background:var(--wb-hover,#383838)}
+#reportStats{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;padding:16px 0;border-bottom:var(--edge)}
+#runReport small,#runReport th,#reportEvents span{font-size:13px;color:var(--wb-muted,#bdbdbd);font-weight:400}
+#reportStats strong{display:block;font-size:clamp(17px,1.6vw,26px);font-weight:600;letter-spacing:-.02em}
+#runReport .overview{display:grid;grid-template-columns:minmax(0,1fr) minmax(290px,28%);padding:16px 0;gap:24px}
+#runReport .traceWrap{display:grid;grid-template-rows:auto minmax(0,1fr);gap:6px}
+#reportTrace{width:100%;height:100%;min-height:0;display:block}
+#reportEvents{border-left:var(--edge);padding-left:24px;overflow:auto}
+#reportEvents div{display:flex;justify-content:space-between;gap:10px;margin-top:10px}
+#reportEvents b{font-weight:500;text-align:right}
+#runReport .series{min-width:0;overflow:auto;border-top:var(--edge)}
+#runReport table{border-collapse:separate;border-spacing:0;width:100%;font:inherit;white-space:nowrap;color:inherit}
+#runReport :is(td,th){padding:8px 12px;text-align:right;border:0;border-bottom:var(--edge)}
+#runReport th{position:sticky;top:0;background:var(--wb-field-bg,#252525);z-index:1}
+#runReport tr:hover td{background:var(--wb-field-bg,#252525)}
+#runReport tr.event td{color:var(--wb-trace,#ffb337);font-weight:600}
+@media(max-width:850px){
+ #reportStats{grid-template-columns:repeat(3,1fr)}
+ #runReport .overview{grid-template-columns:1fr;grid-template-rows:205px auto;gap:10px}
+ #runReport[open]{grid-template-rows:auto auto auto minmax(300px,50vh)}
+ #reportEvents{padding:0;border:none}
+ #reportEvents div{margin-top:5px}
+ #reportTitle{font-size:14px}
+ #reportExit span,#expandResults span{display:none}
+ #runReport small{font-size:12px}
+ #reportStats strong{font-size:15px}
+}
+</style></head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="book" viewBox="0 0 24 24"><path d="M12 6C9 4 6 4 2 4v15c4 0 7 0 10 2 3-2 6-2 10-2V4c-4 0-7 0-10 2v15"/></symbol>
+    <symbol id="reset" viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 2 8"/></symbol>
+    <symbol id="save" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M3 15v5h18v-5"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="cube" viewBox="0 0 24 24"><path d="M12 2 2.8 7v10L12 22l9.2-5V7ZM3 7l9 5 9-5M12 12v10"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></symbol>
+    <symbol id="information" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M11 11h1v5m-1 0h2"/><circle cx="12" cy="7.6" r="1.1" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="mouse" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 6v5"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4v16l13-8z"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14M16 5v14"/></symbol>
+  </defs>
+</svg>
+<div id="bar"><div class="brand"><svg viewBox="0 0 50 52" width="47" height="49" fill="none" stroke="#18181a" stroke-width="1.7" aria-hidden="true">
+        <path d="M25 1.8 46 14v24L25 50 4 38V14Z"/>
+        <circle cx="25" cy="26" r="5.1" fill="#ff6532"/>
+        <circle cx="25" cy="13.5" r="4.8"/><circle cx="25" cy="38.5" r="4.8"/>
+        <circle cx="14.2" cy="19.8" r="4.8"/><circle cx="35.8" cy="19.8" r="4.8"/>
+        <circle cx="14.2" cy="32.2" r="4.8"/><circle cx="35.8" cy="32.2" r="4.8"/>
+      </svg> NACIE-UP <small>19-pin simulator</small></div><nav aria-label="Simulation phase"><button><b>01</b>Electrical</button><button><b>02</b>Thermal</button><button><b>03</b>Cooling</button><button><b>04</b>Coupled</button></nav><div class="bar-actions">
+  <button type="button" id="themeToggle" aria-label="Switch appearance">
+    <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.9 13.4A9 9 0 0 1 10.6 3.1 9 9 0 1 0 20.9 13.4Z"/></svg>
+    <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+    <span>Dark</span>
+  </button>
+  <button id="help">Method</button>
+</div></div>
+<main id="stage"><div id="desk" class="spread"><section id="figure" aria-labelledby="fig-title">
+    <div class="identity">
+      <svg viewBox="0 0 50 52" width="47" height="49" fill="none" stroke="#18181a" stroke-width="1.7" aria-hidden="true">
+        <path d="M25 1.8 46 14v24L25 50 4 38V14Z"/>
+        <circle cx="25" cy="26" r="5.1" fill="#ff6532"/>
+        <circle cx="25" cy="13.5" r="4.8"/><circle cx="25" cy="38.5" r="4.8"/>
+        <circle cx="14.2" cy="19.8" r="4.8"/><circle cx="35.8" cy="19.8" r="4.8"/>
+        <circle cx="14.2" cy="32.2" r="4.8"/><circle cx="35.8" cy="32.2" r="4.8"/>
+      </svg>
+      <div><h1>19-pin bundle simulator</h1><div class="sub">NACIE-UP &nbsp; / &nbsp; Lead–bismuth eutectic cooling</div></div>
+    </div>
+      <div class="pane-slot">
+      <div class="viewport-frame" id="viewport">
+      <div id="camera-tools">
+      <div class="fig-head">
+        <h2 id="fig-title">Pin assembly</h2>
+        <div class="tools">
+          <label class="picker" id="slice-picker" hidden><select id="slice" aria-label="Slice"></select><svg class="chev"><use href="#down"/></svg></label>
+          <label class="picker" id="view-picker"><svg><use href="#cube"/></svg>
+            <select id="view" aria-label="Camera view"><option value="iso">Perspective 1</option><option value="plan" selected>Top view</option><option value="front">Side view</option><option value="rotate" hidden>Rotated</option></select>
+            <svg class="chev"><use href="#down"/></svg>
+          </label>
+          <button id="info" class="icon" aria-controls="annotations" title="Show labels and explanations" aria-label="Show labels and explanations" aria-pressed="false"><svg><use href="#information"/></svg></button>
+          <button id="drawing-save" class="icon" title="Download current drawing as SVG" aria-label="Download current drawing as SVG"><svg><use href="#save"/></svg></button>
+          <button id="wide" class="icon" aria-controls="viewport" aria-label="Expand bundle view" title="Expand bundle view" aria-pressed="false"><svg><use href="#expand"/></svg></button>
+        </div>
+      </div>
+
+      </div>
+      <div class="drawing">
+        <svg id="grid-plane" aria-hidden="true" viewBox="0 0 600 525" hidden>
+        </svg>
+        <div id="orientation" role="group" aria-label="Orbit and axis views">
+          <svg viewBox="0 0 100 100" aria-hidden="true"></svg>
+        </div>
+        <div id="navigation" role="group" aria-label="Viewport navigation">
+          <button id="projection" type="button" aria-pressed="false" aria-label="Perspective" title="Switch to perspective"><svg viewBox="0 0 24 24"><path d="M3 4l18 4v8L3 20zM9 6v12M15 7v10M3 12h18"/></svg></button>
+          <button id="nav-grid" aria-label="Reference grid" title="Reference grid" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M6 5h12l4 14H2ZM10 5 9 19M14 5l1 14M5 9h14M4 14h16"/></svg></button>
+          <button id="flow" class="icon" aria-label="Coolant flow" title="Coolant flow" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 7c3-4 6-4 10 0s7 4 10 0M2 13c3-4 6-4 10 0s7 4 10 0M2 19c3-4 6-4 10 0s7 4 10 0"/></svg></button>
+          <button id="probes" class="icon" aria-label="Sensors" title="Sensors" aria-pressed="false" aria-controls="sensor-tools"><svg viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+        <button class="pin-only icon" id="pin-width" aria-pressed="false" aria-label="Enlarge pin width tenfold" title="Enlarge pin width tenfold"><svg viewBox="0 0 24 24"><path d="M2 12h20M7 7l-5 5 5 5m10-10 5 5-5 5"/></svg></button>
+          <button id="compact" hidden class="icon" aria-pressed="false" aria-label="Representative FPS" title="Representative FPS"><svg viewBox="0 0 24 24"><path d="M2 12h20M7 7l-5 5 5 5m10-10 5 5-5 5"/></svg></button>
+          <button id="explode" class="icon" title="Exploded view" aria-label="Exploded view" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 6l10-5 10 5-10 5zM2 12l10 5 10-5M2 18l10 5 10-5"/></svg></button>
+          <button id="home" class="icon" title="Reset view" aria-label="Reset view"><svg><use href="#reset"/></svg></button>
+        </div>
+        <div class="zoom-rail" role="group" aria-label="Model view">
+          <input type="range" min="0" max="5" value="2" step="1" id="zoom" tabindex="-1" aria-hidden="true" aria-label="Assembly zoom" aria-orientation="vertical" aria-valuetext="Assembly">
+          <button data-zoom="5" aria-pressed="false" title="Inspect pin 3">Pin</button>
+          <button data-zoom="4" aria-pressed="false">Channels</button>
+          <button data-zoom="3" aria-pressed="false">Slices</button>
+          <button data-zoom="2" aria-pressed="true">Assembly</button>
+          <button data-zoom="1" aria-pressed="false">FPS</button>
+          <button data-zoom="0" aria-pressed="false">Loop</button>
+        </div>
+
+        <svg id="bundle-svg" data-numbered xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 525" role="group" tabindex="0" aria-label="Wire-spaced bundle. Click a pin to switch it. Drag to rotate or use the arrow keys."></svg>
+        <svg id="pin-rod" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 525" role="img" tabindex="0" aria-label="Pin 3. Middle-drag horizontally to spin and vertically to tilt. Arrow keys also rotate."></svg>
+        <canvas id="coolant" aria-hidden="true"></canvas>
+        <span id="read-pin" hidden></span>
+      </div>
+      <div id="sensor-tools" hidden>
+        <div class="sensor-controls">
+          <div id="planes" role="group" aria-label="Instrument section">
+            <button data-section="A">A</button><button data-section="B">B</button><button data-section="C">C</button>
+          </div>
+          <label class="picker"><select id="sensor-id" aria-label="Thermocouple location"></select><svg class="chev"><use href="#down"/></svg></label>
+          <span id="sensor-height"></span>
+        </div>
+        <p id="sensor-description" aria-live="polite"></p>
+      </div>
+      <div class="view-footer">
+      <div class="lens"><button id="zoom-out" aria-label="Zoom out">−</button><button id="fit" title="Fit model">100%</button><button id="zoom-in" aria-label="Zoom in">+</button></div>
+        <aside id="annotations" aria-label="View guide" hidden>
+          <div id="guide-content">
+            <div id="detail-key">
+              <span><i>1</i>Heater pin</span><span><i>2</i>Wire spacer</span><span><i>3</i>Wrapper</span>
+            </div>
+            <div id="scale-caption"></div>
+            <div id="loop-measures" hidden>≈ 7.7 m tall · 2.4 m wide<br>5.5 m between centres</div>
+            <div id="detail-hint"></div>
+          </div>
+          <button type="button" class="icon" id="close-guide" title="Hide guide and labels" aria-label="Hide guide and labels"><svg><use href="#close"/></svg></button>
+        </aside>
+      </div>
+      </div>
+      </div>
+    </section>
+<aside class="bench" id="side">
+<div class="group"><button id="setupBtn">Chart</button><button id="resultsBtn">Run data</button></div>
+<div id="stats"><div class="row"><span>Powered pins</span><strong id="working"></strong></div>
+
+<div class="row"><span>Final duty</span><strong id="finalDuty"></strong></div>
+<div class="row"><span>Power per active pin</span><strong id="perPin"></strong></div>
+<div class="row"><span>Final power</span><strong id="total"></strong></div>
+</div>
+<div id="summary"><p id="note" aria-live="polite"></p><div id="failed"></div></div>
+<section class="bench" id="plot">
+<div class="plothead"><h2 id="plotName"></h2><output id="reading"></output><button id="csvOut">CSV</button><button id="svgOut">SVG</button><button id="expandResults" hidden title="Expand run data" aria-label="Expand run data"><svg class="lineIcon"><use href="#expand"/></svg><span>Full screen</span></button></div>
+<div class="plotbody"><svg xmlns="http://www.w3.org/2000/svg" id="chart" role="img"></svg><div id="basicData" hidden></div></div>
+<div class="transport"><button id="rewind" aria-label="Rewind">|◀</button><button id="playTrace" aria-label="Play or pause">▶</button><input id="scrub" aria-label="Time" type="range" min="0" max="1000" value="1000"><output id="simpleClock"></output></div></section></aside>
+<form id="config" class="bench controls"><div class="fields">
+<label>Supply voltage (V)<input required id="volts" type="number" min="1" max="240" step="any" value="240"></label>
+<label>Initial duty (%)<input required id="duty" type="number" min="0" max="100" step="any" value="78.9474"></label>
+<label>Duration (s)<input required id="duration" type="number" min="0.1" max="600" step="any" value="10"></label>
+<div id="thermal" hidden><label>Capacity (J/K)<input required id="capacity" type="number" min="0.01" step="any" value="100"></label></div>
+<label>Compensation<select id="mode"><option value="auto">Hold 30 kW</option><option value="manual">Manual</option></select></label>
+<label id="delayRow">Delay (s)<input required id="delay" type="number" min="0" max="600" step="any" value="2"></label>
+</div><div class="buttons"><button type="reset">Reset</button><button id="runNow">▶ &nbsp; Run simulation</button></div></form>
+</div>
+</main><dialog id="runReport" aria-labelledby="reportTitle">
+ <div class="reportBar"><strong id="reportTitle"></strong><button id="reportExport">CSV</button><button id="reportExit" title="Exit full screen (Esc)" aria-label="Exit full screen" autofocus><svg class="lineIcon"><use href="#close"/></svg><span>Exit full screen</span></button></div>
+ <div id="reportStats"></div>
+ <div class="overview">
+  <div class="traceWrap"><strong id="reportLabel"></strong><svg id="reportTrace" role="img" aria-labelledby="reportLabel"></svg></div>
+  <div id="reportEvents"></div>
+ </div>
+ <div class="series" tabindex="0" role="region" aria-label="All run readings"><table id="reportRows"></table></div>
+</dialog><dialog id="explain" class="bench"><strong>Simulation method</strong><p id="details"></p><form method="dialog"><button>Close</button></form></dialog><template id="phase2"><div id="workspace">
+      <div class="folder-strip">
+        <div id="run-tabs" role="tablist" aria-label="Simulation workspace">
+          <button id="setup-tab" role="tab" aria-selected="true" aria-controls="setup-page">Chart</button>
+          <button id="data-tab" role="tab" aria-selected="false" aria-controls="data" tabindex="-1">Run data</button>
+        </div>
+        <button id="method"><svg><use href="#book"/></svg>Method</button>
+      </div>
+      <div class="pane-slot">
+      <div class="folder" id="run-folder">
+      <div id="setup-page" role="tabpanel" aria-labelledby="setup-tab">
+      
+
+      <dl id="allocation">
+          <div><dt>Powered pins</dt><dd><span id="count">19</span> <small>/ 19</small></dd></div>
+          <div><dt>Power per pin</dt><dd><span id="per"></span> <small>kW</small></dd></div>
+        </dl><section id="results" aria-label="Completed run">
+        <div class="bar">
+          <h2>Temperature</h2>
+          <select id="plot-kind" aria-label="Temperature plot">
+            <option value="wall">Pin walls</option>
+            <option value="coolant">Coolant</option>
+            <option value="both">Walls &amp; coolant</option>
+          </select>
+          <details id="filter">
+            <summary><span id="filter-label">All pins</span><svg class="chev"><use href="#down"/></svg></summary>
+            <div>
+              <strong>Wall traces</strong>
+              <div class="quick"><button id="all">All pins</button><button id="only3">Pin 3 only</button></div>
+              <div id="trace-ids"></div>
+              <p>Equal traces share a line.</p>
+            </div>
+          </details>
+          <div class="downloads">
+            <button id="svg-save" aria-label="Download plot as SVG">SVG</button>
+            <button id="print" aria-label="Print plot or save as PDF" title="Print plot or save as PDF">PDF</button>
+          </div>
+        </div>
+        <div class="pending" role="status" hidden>Inputs changed. Run to update.</div>
+        <div id="plot-area">
+          <svg id="chart-svg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Calculated temperature versus time"></svg>
+          <div id="legend" role="tooltip"></div>
+        </div>
+      </section>
+
+      </div>
+      <section id="data" role="tabpanel" aria-labelledby="data-tab" hidden>
+        <div class="bar">
+          <h2>Run history</h2>
+          <select id="history-pin" aria-label="Pin history" hidden></select>
+          <button id="csv"><svg><use href="#save"/></svg><span>Bundle CSV</span></button>
+          <button id="data-wide" class="icon" aria-controls="run-folder" aria-label="Expand run data" title="Expand run data" aria-pressed="false"><svg><use href="#expand"/></svg></button>
+        </div>
+        <div class="status" role="status"><strong class="pending" hidden>Inputs changed. Run to update. </strong><span class="snapshot"></span></div>
+        <div id="tables" role="group" aria-label="Data section">
+          <button data-table="bundle" aria-pressed="true">Power &amp; energy</button>
+          <button data-table="rods" aria-pressed="false">Pin history</button>
+          <button data-table="settings" aria-pressed="false">Settings &amp; sources</button>
+        </div>
+        <div id="pages" hidden><button id="earlier">Previous</button><span id="page-info"></span><button id="later">Next</button></div>
+        <div id="readings" tabindex="0" role="region" aria-label="Run readings"></div>
+      </section>
+        <div class="timeline">
+          <label for="time">Time</label>
+          <input type="range" id="time" min="0" step="1" aria-label="Sample time" aria-describedby="legend">
+          <output id="clock" for="time"></output>
+        </div>
+      </div>
+      </div>
+    </div>
+  <form id="setup" class="controls" novalidate>
+        <div class="fields">
+          <label>Duration (s)<input id="cool-duration" type="number" value="10" min="0" step="any" required></label>
+          <label>Coolant preset<select id="cool-coolant">
+            <option value="2.56">Gas on · Gas-assisted flow</option>
+            <option value="1.31">Gas off · Natural flow</option>
+            <option value="0">No coolant</option>
+            <option value="custom" disabled>Custom</option>
+          </select></label>
+          <label>Mass flow (kg/s)<input id="cool-flow" type="number" value="2.56" min="0" step="any" required></label>
+        </div>
+        <p id="flow-note" hidden></p>
+        <div class="power-row">
+        
+        <div class="bar">
+          <button type="button" id="reset-inputs"><svg><use href="#reset"/></svg>Reset</button>
+          <button id="run" class="primary"><svg><use href="#play"/></svg>Run</button>
+        </div>
+        </div>
+        <p id="warning" role="status" hidden></p>
+        <p id="invalid" role="alert" hidden></p>
+      </form>
+<div id="print-figure"></div>
+<dialog id="method-dialog" aria-labelledby="method-title">
+  <form method="dialog"><button class="icon" title="Close" aria-label="Close"><svg><use href="#close"/></svg></button></form>
+  <h2 id="method-title">Active-section model</h2>
+  <p>Switch pins in Detail. Run applies the outages at zero seconds and holds the settings fixed. Surviving pins share 30 kW equally. With all pins off, the electrical input is zero.</p>
+  <p>Each heated pin has one average wall temperature and an estimated heat capacity of 67 J/K. The model assigns 90% of input to the active length. The balance lies outside this section or remains unaccounted for.</p>
+  <p>Flowing cases start at all-on equilibrium. All pins exchange heat with one mixed stream at a fixed 231.3 °C inlet. Outside the reference range, the starting temperature and heat-transfer coefficient use the nearest reference. The new flow takes effect immediately.</p>
+  <p>At the reference flows, equal sharing keeps the outlet steady while powered and unpowered walls separate. Equal powers give overlapping traces. This approximation cannot resolve hot spots, axial profiles or full-loop dynamics.</p>
+  <p>Zero flow means dry heating from 25 °C with no heat losses. Stationary liquid is outside the model. These are hypothetical calculations. Actual electrical ratings and independent control remain unverified.</p>
+  <h3>Reading the drawings</h3>
+  <p>Detail shortens the rods and illustrates two spacer turns. Full FPS uses true proportions unless representative mode is active. Pin 3 labels show heights. Probe markers indicate locations only.</p>
+  <p>See <a href="https://doi.org/10.1016/j.nucengdes.2018.12.024" target="_blank" rel="noopener">Marinari et al. (2019), Tables 2–5</a> and <a href="MODEL.md" target="_blank" rel="noopener">model notes</a>.</p>
+</dialog>
+</template>
+<template id="phase3"><div id="workspace">
+      <div class="folder-strip">
+        <div id="run-tabs" role="tablist" aria-label="Simulation workspace">
+          <button id="setup-tab" role="tab" aria-selected="true" aria-controls="setup-page">Chart</button>
+          <button id="data-tab" role="tab" aria-selected="false" aria-controls="data" tabindex="-1">Run data</button>
+          <button id="studies-tab" role="tab" aria-selected="false" aria-controls="studies" tabindex="-1">Studies</button>
+          <button id="accuracy-tab" role="tab" aria-selected="false" aria-controls="accuracy" tabindex="-1">Accuracy</button>
+        </div>
+        <button id="method"><svg><use href="#book"/></svg>Method</button>
+      </div>
+      <div class="pane-slot">
+      <div class="folder" id="run-folder">
+      <div id="setup-page" role="tabpanel" aria-labelledby="setup-tab">
+      
+      <dl id="allocation">
+          <div><dt>Powered pins</dt><dd><span id="count">19</span> <small>/ 19</small></dd></div>
+          <div><dt>Peak wall</dt><dd><span id="peak">–</span> <small>°C</small></dd></div>
+        </dl><section id="results" aria-label="Completed run">
+        <div class="bar">
+          <h2 id="plot-title">Temperature</h2>
+          <select id="plot-kind" aria-label="Plot">
+            <option value="walls">Hottest wall</option>
+            <option value="loop">Loop temperatures</option>
+            <option value="picked">Selected cell</option>
+            <option value="flow">Flow</option>
+            <option value="power">Power</option>
+          </select>
+          <select id="plot-range" aria-label="Time range"><option value="early">First 5 min</option><option value="all">Whole run</option></select>
+          <div class="downloads"><button id="svg-save" aria-label="Download plot as SVG"><svg><use href="#save"/></svg><span>SVG</span></button></div>
+        </div>
+        <div class="pending" role="status" hidden>Inputs changed. Run to update.</div>
+        <div class="plot-area" id="plot-area"><svg id="chart-svg" role="img" aria-label="Calculated history"></svg><div class="plot-legend" id="legend"></div></div>
+      </section>
+      </div>
+      <section id="data" class="page" role="tabpanel" aria-labelledby="data-tab" hidden>
+        <div class="bar">
+          <div class="table-tabs" id="tables" role="group" aria-label="Data section">
+            <button data-table="loop" aria-pressed="true">Loop</button><button data-table="pins" aria-pressed="false">Pins</button>
+            <button data-table="channels" aria-pressed="false">Channels</button><button data-table="settings" aria-pressed="false">Settings</button>
+          </div>
+          <button id="csv"><svg><use href="#save"/></svg><span>CSV</span></button>
+          <button id="data-wide" class="icon" aria-controls="run-folder" aria-label="Expand run data" title="Expand run data" aria-pressed="false"><svg><use href="#expand"/></svg></button>
+        </div>
+        <div class="status" id="table-note"></div>
+        <div class="readings" id="readings" tabindex="0" role="region" aria-label="Run readings"></div>
+      </section>
+      <section id="studies" class="page" role="tabpanel" aria-labelledby="studies-tab" hidden>
+        <div class="bar"><select id="study" aria-label="Study"></select><button id="study-csv"><svg><use href="#save"/></svg><span>CSV</span></button></div>
+        <div class="plot-area"><svg id="study-svg" role="img" aria-label="Study result"></svg><div class="plot-legend" id="study-legend"></div></div>
+        <div class="readings" id="study-table" tabindex="0" role="region" aria-label="Study table"></div>
+      </section>
+      <section id="accuracy" class="page" role="tabpanel" aria-labelledby="accuracy-tab" hidden>
+        <div class="bar">
+          <select id="test" aria-label="Test"><option value="ADP10">ADP10, 19 pins</option><option value="ADP06">ADP06, 7 pins</option><option value="ADP07">ADP07, 9 pins, blind</option></select>
+          <select id="state" aria-label="State"><option value="on">Gas on</option><option value="peak">Peak</option><option value="off">Gas off</option></select></div>
+        <div class="plot-area"><svg id="accuracy-svg" role="img" aria-label="Model against measurement"></svg><div class="plot-legend" id="accuracy-legend"></div></div>
+        <div class="readings" id="accuracy-table" tabindex="0" role="region" aria-label="Accuracy table"></div>
+      </section>
+        <div class="timeline">
+          <button type="button" class="icon" id="play-time" aria-label="Play" title="Play" aria-pressed="false"><svg><use href="#play"/></svg></button>
+          <input type="range" id="time" min="0" step="1" aria-label="Time">
+          <output id="clock" for="time"></output>
+        </div>
+      </div>
+      </div>
+    </div>
+  <form id="setup" class="controls" novalidate>
+        <div class="fields">
+          <label>Pins fail (s)<input id="fail" type="number" value="-200" min="-900" max="900" step="1" required></label>
+          <label>Gas lift<select id="gas"><option value="stop">Stops at 0 s</option><option value="on">Stays on</option></select></label>
+          <label>Run until (s)<input id="end" type="number" value="1000" min="10" max="4000" step="1" required></label>
+          <label>Power<select id="power"><option value="hold">Hold 30 kW</option><option value="fixed">Fixed voltage</option></select></label>
+          <label>Response<select id="response"><option value="instant">Instant</option><option value="realistic">Realistic, +10% per min</option></select></label>
+          <label>Wall limit<select id="limit"><option value="0">None</option><option value="500">500 °C</option><option value="550">550 °C</option></select></label>
+        </div>
+        <div class="power-row">
+        
+        <div class="bar">
+          <button type="button" id="reset-inputs"><svg><use href="#reset"/></svg>Reset</button>
+          <button id="run" class="primary"><svg><use href="#play"/></svg><span>Run</span></button>
+        </div>
+        </div>
+        <p id="invalid" role="alert" hidden></p>
+      </form>
+<dialog id="method-dialog" aria-labelledby="method-title">
+  <form method="dialog"><button class="icon" title="Close" aria-label="Close"><svg><use href="#close"/></svg></button></form>
+  <h2 id="method-title">54-channel model</h2>
+  <p>19 pins and 54 channels, each cut into 12 slices, inside a loop with gas lift, buoyancy, drag and a water-cooled exchanger. Run starts from the steady state with all pins on and gas lift active.</p>
+  <h3>Assumed, not measured</h3>
+  <ul>
+    <li>All pins are identical. Real power differs by +7.6 to −6.5% at one voltage.</li>
+    <li>A failed pin goes dead. Short circuits are not modelled.</li>
+    <li>Pin heat capacity is fixed at 70 J/K. It is about 57 cold and 75 very hot, so a cold start is less accurate.</li>
+    <li>Metal rises at the same speed in every channel.</li>
+    <li>Heat stored in the spacer wires is left out, about 6 J/K per pin.</li>
+    <li>Hot-leg loss is 10 W/K and each water stage holds 8 kg.</li>
+  </ul>
+  <h3>Fitted to ADP10 and ADP06</h3>
+  <p>Conduction between channels, wire push, wire angle and the 40 s fade of the gas lift. ADP07 was predicted before its data were opened.</p>
+  <p>Realistic response limits the rise in power per pin to 10% of its earlier value per minute. The supply delay is unknown and left out.</p>
+  <p>Coolant flow shows the calculated upward, sideways and edge speeds. The curve around each pin is drawn, not calculated.</p>
+  <p>Slice height, pipe fittings and probe positions in the drawings are not to scale. See <a href="../research/ASSUMPTIONS.md" target="_blank" rel="noopener">all assumptions</a>.</p>
+</dialog>
+</template><script>
+document.addEventListener('DOMContentLoaded',()=>{
+const $=id=>document.getElementById(id), val=id=>+$(id).value, put=(id,v)=>$(id).textContent=v
+const phases=[...document.querySelectorAll('#bar nav button')], off=new Set([8])
+let phase=0, run, animation, previous
+const methods=[
+'The compensation example assumes 19 identical full-length stainless rods with equivalent resistance 28.8 Ω. Power = active count × duty fraction × V² / 28.8. Initial duty applies before the fault at 40% of the duration. Automatic compensation adjusts duty after the delay, capped at 100%. No cooling or temperature model.',
+'Illustrative adiabatic heating from 25 °C. Each rod gains temperature equal to its accumulated energy divided by its heat capacity. The default 100 J/K is illustrative. Gray shows a failed rod. No cooling or heat exchange.',
+'The original average-pin model uses a prescribed coolant flow and the NACIE-UP active length. Electrical demo settings do not apply.',
+'The original 54-channel simulator includes the circulation loop, axial temperatures and common voltage. Its Studies tab shows saved experiments. Electrical demo settings do not apply.']
+$('help').onclick=()=>{if(phase>1){$('method-dialog').showModal();return}put('details',methods[phase]+' Research simulation only.');$('explain').showModal()}
+function showData(data){
+ $('expandResults').hidden=!data
+ $('basicData').hidden=!data;$('svgOut').hidden=data;$('reading').hidden=data
+ $('setupBtn').setAttribute('aria-pressed',!data);$('resultsBtn').setAttribute('aria-pressed',data)
+}
+$('setupBtn').onclick=()=>showData(false);$('resultsBtn').onclick=()=>showData(true)
+function glyph(id,path,label=''){
+ $(id).innerHTML='<svg class="lineIcon" aria-hidden="true" viewBox="0 0 24 24"><path d="'+path+'"/></svg>'+label
+}
+glyph('help','M12 6Q6 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q18 3 12 6V20','Method')
+glyph('rewind','M5 5V19M19 5L9 12L19 19Z')
+glyph('runNow','M6 4L19 12L6 20Z','Run')
+function stop(){cancelAnimationFrame(animation);animation=null;glyph('playTrace','M6 4L19 12L6 20Z')}
+function play(){
+ if(animation)return stop()
+ if(val('scrub')>=1000)$('scrub').value=0
+ let start=performance.now()-val('scrub')*run.duration
+ function tick(now){
+  $('scrub').value=(now-start)/run.duration;plot()
+  if(val('scrub')>=1000)stop();else animation=requestAnimationFrame(tick)
+ }
+ glyph('playTrace','M8 5V19M16 5V19');animation=requestAnimationFrame(tick)
+}
+$('rewind').onclick=()=>{stop();$('scrub').value=0;plot()}
+$('playTrace').onclick=play
+$('scrub').oninput=()=>{stop();plot()}
+function model(){
+ const duration=val('duration'),fault=.4*duration,n=19-off.size,watts=val('volts')**2/28.8
+ const auto=$('mode').value==='auto',fix=auto?fault+val('delay'):Infinity
+ const base=watts*val('duty')/100,after=n&&auto?Math.min(watts,30000/n):base
+ const capacity=val('capacity')
+ function sample(t){
+  const a=Math.min(t,fault),b=Math.max(0,Math.min(t,fix)-fault),c=Math.max(0,t-fix)
+  const p=t<fault?19*base:n*(t<fix?base:after)
+  return [t,p/1000,25+((a+b)*base+c*after)/capacity,25+a*base/capacity]
+ }
+ return {volts:val("volts"),sample,duration,fault,fix,n,watts,base,after,auto}
+}
+function refresh(){
+ if(phase>=2)return
+ stop()
+ const manual=$('mode').value==='manual'
+ $('delayRow').hidden=manual;$('delay').disabled=manual
+ if(!$('config').checkValidity()){put('note','Check the highlighted inputs. Results show the last valid settings.');return}
+ run=model()
+ const {sample,duration,fault,fix,n,base,after,watts,auto}=run
+ const end=sample(duration)[1],per=fix<=duration?after:base
+ put('working',n+' / 19');put('finalDuty',n?(100*per/watts).toFixed(2)+' %':'—')
+ put('perPin',n?(per/1000).toFixed(2)+' kW':'—');put('total',end.toFixed(2)+' kW')
+ put('note',(n<19?'Failure at '+fault.toFixed(2)+' s. ':'All pins powered. ')+(auto?(fix>duration?'Correction falls outside the run.':end<29.999?'Target short by '+(30-end).toFixed(2)+' kW.':'Duty adjusted at '+fix.toFixed(2)+' s.'):'Duty stays fixed.')+(phase?' Capacity is illustrative.':''))
+ $('failed').replaceChildren()
+ for(const id of off){
+  let b=document.createElement('button');b.textContent='Pin '+String(id).padStart(2,'0')+'  ×';b.title='Restore pin '+id;b.onclick=()=>togglePin(id);$('failed').append(b)
+ }
+ 
+ put('plotName',phase?'Rod temperature (°C)':'Bundle power (kW)')
+ const samples=[...new Set([...Array.from({length:101},(_,k)=>duration*k/100),fault,Math.min(duration,fix)])].sort((a,b)=>a-b)
+ $('basicData').innerHTML='<table><thead><tr><th>Time (s)</th><th>Power (kW)</th><th>Active pins</th>'+(phase?'<th>Active (°C)</th><th>Failed (°C)</th>':'')+'</tr></thead><tbody>'+samples.map(t=>{
+  const row=sample(t),count=t<fault?19:n
+  return '<tr><td>'+t.toFixed(3)+'</td><td>'+row[1].toFixed(3)+'</td><td>'+count+'</td>'+(phase?'<td>'+(count?row[2].toFixed(2):'—')+'</td><td>'+(count<19?row[3].toFixed(2):'—')+'</td>':'')+'</tr>'
+ }).join('')+'</tbody></table>'
+ previous=null;$('scrub').value=1000;plot()
+}
+const basicToggle=id=>{if(!$('config').reportValidity())return;id=+id;if(!off.delete(id))off.add(id);refresh()}
+const themeButton=$('themeToggle')
+function updateThemeButton(){
+ const next=document.documentElement.dataset.theme==='light'?'Dark':'Light'
+ themeButton.querySelector('span').textContent=next
+ themeButton.title='Switch to '+next.toLowerCase()+' mode'
+ themeButton.setAttribute('aria-label',themeButton.title)
+}
+updateThemeButton()
+themeButton.onclick=()=>{
+ const root=document.documentElement
+ root.classList.add('changing-theme')
+ root.dataset.theme=root.dataset.theme==='light'?'dark':'light'
+ try{localStorage.setItem('nacie.workbench.theme',root.dataset.theme)}catch{}
+ updateThemeButton()
+ plot()
+ requestAnimationFrame(()=>requestAnimationFrame(()=>root.classList.remove('changing-theme')))
+}
+function plot(destination){
+ const report=destination===$('reportTrace')
+ if(!run||phase>1)return
+ const {sample,duration,fault,fix,n}=run,svg=report?destination:$('chart'),w=svg.clientWidth,h=svg.clientHeight
+ if(!w||!h)return
+ const t=report?duration:duration*(val('scrub')/1000),cur=sample(t),i=phase?(n?2:3):1
+ const times=[0,fault,fix,duration].filter(x=>x<=duration)
+ const values=times.map(x=>sample(x)[i])
+ if(phase&&n<19)values.push(25)
+ const range=Math.max(.1,Math.max(...values)-Math.min(...values))
+ const lo=Math.max(0,Math.min(...values)-range*.25),hi=Math.max(...values)+range*.25
+ const X=x=>64+x/duration*(w-90),Y=y=>16+(hi-y)/(hi-lo)*(h-45)
+ let html='<rect width="100%" height="100%" fill="#181818"/><g font-family="Arial" font-size="12" fill="#c3c5c9">'
+ for(let k=0;k<=4;k++){
+  const v=lo+(hi-lo)*k/4,y=Y(v)
+  html+='<path stroke="#343539" d="M64 '+y+'H'+(w-26)+'"/><text x="55" y="'+(y+4)+'" text-anchor="end">'+v.toFixed(hi>100?0:2)+'</text>'
+ }
+ for(let k=0;k<=5;k++){
+  const v=k*duration/5,x=X(v)
+  html+='<text text-anchor="middle" x="'+x+'" y="'+(h-8)+'">'+(+v.toFixed(2))+'s</text>'
+ }
+ function line(idx,color){
+  let d='',last
+  for(let x of times){const y=Y(sample(x)[idx]);d+=last===undefined?'M'+X(x)+' '+y:phase?'L'+X(x)+' '+y:'H'+X(x)+'V'+y;last=y}
+  return '<path fill="none" stroke="'+color+'" stroke-width="2.5" d="'+d+'"/>'
+ }
+ if(!phase&&w>400&&n<19){
+ for(const x of [0,fault,fix]){
+  if(x>=duration||x===fix&&fix-fault<duration*85/w&&fix!==fault)continue
+  const v=sample(x)[1]
+  if(x===fault&&fix===fault)continue
+  const right=x>duration*.8
+  html+='<text fill="#ffc167" text-anchor="'+(right?'end':'start')+'" x="'+(X(x)+(right?-9:9))+'" y="'+(Y(v)-7)+'">'+v.toFixed(2)+' kW</text>'
+ }
+ }
+ html+=line(i,'#ffb337')
+ if(phase&&n&&n<19)html+=line(3,'#acb3bf')
+ svg.setAttribute('viewBox','0 0 '+w+' '+h)
+ let drawing=html+'<path stroke="#999999" d="M'+X(t)+' 6V'+(h-26)+'"/><circle cx="'+X(t)+'" cy="'+Y(cur[i])+'" r="4" fill="#fff"/></g>'
+ if(document.documentElement.dataset.theme==='light'){
+  const palette={'#181818':'#ffffff','#c3c5c9':'#525962','#343539':'#e2e5e8','#ffc167':'#a53d0d','#ffb337':'#c54613','#acb3bf':'#596477','#999999':'#69717b','#fff':'#25282d'}
+  drawing=drawing.replace(/#[0-9a-f]+/g,color=>palette[color]||color)
+ }
+ svg.innerHTML=drawing
+ if(report)return
+ put('reading',cur[i].toFixed(2)+(phase?' °C':' kW'));put('simpleClock',t.toFixed(2)+' s')
+ const power=t<fault?run.base:t<fix?run.base:run.after
+ const key=[t<fault,power].join()
+ if(previous!==key){previous=key;window.drawBundle({activeCount:t<fault?19:n,powersKW:Array.from({length:19},(_,j)=>t>=fault&&off.has(j+1)?0:power/1000)})}
+}
+new ResizeObserver(plot).observe($('chart'))
+$('chart').onclick=e=>{stop();$('scrub').value=1000*(e.clientX-$('chart').getBoundingClientRect().left-64)/($('chart').clientWidth-90);plot()}
+function save(text,type,ext){
+ let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=(phase?'thermal':'electrical')+'.'+ext;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+}
+$('svgOut').onclick=()=>save($('chart').outerHTML,'image/svg+xml','svg')
+$('csvOut').onclick=()=>{
+ let times=new Set(Array.from({length:501},(_,i)=>i*run.duration/500));times.add(run.fault);if(run.fix<=run.duration)times.add(run.fix)
+ save((phase?'time_s,power_kW,operating_C,failed_C':'time_s,power_kW')+'\n'+[...times].sort((a,b)=>a-b).map(t=>{
+ let r=run.sample(t);if(!run.n)r[2]='';if(run.n===19)r[3]='';return r.slice(0,phase?4:2).join(',')
+ }).join('\n'),'text/csv','csv')
+}
+
+// The report uses the same model as the plot. Integrate constant power
+// between events so a sub-sample correction delay is counted exactly.
+function openReport(){
+ if(!run)return
+ stop()
+ const {volts,sample,duration,fault,fix,n,base,after,watts,auto}=run
+ const target=30
+ const events=[...new Set([0,fault,fix,duration].filter(t=>t<=duration))]
+ const times=events.concat(Array.from({length:499},(_,i)=>(i+1)*duration/500)
+   .filter(t=>events.every(x=>Math.abs(x-t)>1e-10))).sort((a,b)=>a-b)
+ function row(t){
+  const [,power,activeC,failedC]=sample(t),count=t<fault?19:n
+  const pin=count?(t<fix?base:after):0,duty=pin/watts
+  let energy=0,unmet=0
+  for(const [start,end] of [[0,fault],[fault,Math.min(fix,duration)],[fix,duration]]){
+   if(t<=start)continue
+   const dt=Math.min(t,end)-start,p=sample(start)[1]
+   energy+=p*dt
+   unmet+=Math.max(0,target-p)*dt
+  }
+  const amps=duty?watts/volts:0
+  return [t,power,count,count?pin:null,count?100*duty:null,count?amps:null,count*amps,
+   Math.max(0,count*watts/1000-power),Math.max(0,target-power),energy,unmet,
+   ...(phase?[count?activeC:null,count<19?failedC:null]:[])]
+ }
+ const columns=['Time (s)','Power (kW)','Active pins','W / pin','Duty (%)','Pin on (A)','All on (A)','Spare (kW)','Gap (kW)','Energy (kJ)','Unmet (kJ)',...(phase?['Active (°C)','Failed (°C)']:[])]
+ const rows=times.map(row),last=rows.at(-1)
+ const fmt=(v,d=2)=>v==null?'—':v.toFixed(d)
+ put('reportTitle',(phase?'Thermal':'Electrical')+' · Run data'+($('config').checkValidity()?'':' · Last valid run'))
+ put('reportLabel',phase?'Rod temperature (°C) · illustrative':'Bundle power (kW)')
+ const stats=[['Final power',fmt(last[1])+' kW'],['Active pins',n+' / 19'],['Final duty',n?fmt(last[4])+'%':'—'],['Spare power',fmt(last[7])+' kW'],['Energy',fmt(last[9])+' kJ'],['Unmet energy',fmt(last[10])+' kJ']]
+ $('reportStats').innerHTML=stats.map(([label,value])=>'<div><small>'+label+'</small><strong>'+value+'</strong></div>').join('')
+ const changes=[['Start',fmt(sample(0)[1])+' kW']]
+ if(n<19)changes.push(['Failed at '+fmt(fault,3)+' s','Pin '+[...off].sort((a,b)=>a-b).join(', ')])
+ if(n<19&&fix>fault)changes.push(['After failure',fmt(sample(fault)[1])+' kW'])
+ changes.push(['Duty correction',!n?'No active pins':!auto?'Manual':fix>duration?'Outside run':fmt(fix,3)+' s'],['Final gap to 30 kW',fmt(last[8])+' kW'])
+ $('reportEvents').innerHTML='<strong>Run summary · '+(+duration.toFixed(4))+' s</strong>'+changes.map(([k,v])=>'<div><span>'+k+'</span><b>'+v+'</b></div>').join('')
+ const digits=[5,3,0,2,3,3,3,3,3,4,4,2,2]
+ $('reportRows').innerHTML='<thead><tr>'+columns.map(c=>'<th scope="col">'+c+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr class="'+(events.includes(r[0])?'event':'')+'">'+r.map((v,i)=>'<td>'+fmt(v,digits[i])+'</td>').join('')+'</tr>').join('')+'</tbody>'
+ $('reportExport').onclick=()=>save([columns,...rows].map(r=>r.join(',')).join('\n'),'text/csv','csv')
+ $('runReport').showModal()
+ $('runReport').scrollTop=0
+ $('reportRows').parentElement.scrollTo(0,0)
+ plot($('reportTrace'))
+}
+$('expandResults').onclick=openReport
+$('reportExit').onclick=()=>$('runReport').close()
+new ResizeObserver(()=>{if($('runReport').open)plot($('reportTrace'))}).observe($('reportTrace'))
+$('config').oninput=refresh
+$('config').onsubmit=e=>{e.preventDefault();refresh();play()}
+$('config').onreset=()=>{off.clear();setTimeout(refresh)}
+
+/* A single camera and pin selection live for the lifetime of the page.
+   Each panel owns only its form, chart, table and calculation state. */
+function createPanel(p){
+ const nodes=$( 'phase'+p ).content.cloneNode(true)
+ const root=nodes.querySelector('#workspace')
+ const ids=new Map([...nodes.querySelectorAll('[id]')].map(el=>[el.id.replace(/^cool-/,''),el]))
+ const children=[...nodes.children]
+ const find=id=>ids.get(id)||$(id)
+ const active=()=>phase===p
+ let previousTable
+ const expand=find('data-wide')
+ expand.onclick=()=>{
+  const wide=find('run-folder').classList.toggle('maximized')
+  if(wide){
+   previousTable=find('tables').querySelector('[data-table=settings][aria-pressed=true]')
+   if(previousTable)find('tables').querySelector('button').click()
+  }else if(previousTable)previousTable.click()
+  expand.setAttribute('aria-pressed',wide)
+  expand.title=wide?'Exit full screen':'Expand run data'
+  expand.setAttribute('aria-label',expand.title)
+  expand.querySelector('use').setAttribute('href',wide?'#close':'#expand')
+  for(const el of document.querySelectorAll('#bar,#figure,#run-tabs'))el.inert=wide
+ }
+ const api=(p===2?coolingPanel:coupledPanel)(find,root,active)
+ return {...api,mount(){ $('desk').append(...children) },unmount(){api.pause();for(const node of children)nodes.append(node)}}
+}
+
+function coolingPanel($,root,active){
+"use strict";
+  
+  const ids=Array.from({length:Thermal.constants.count},(_,i)=>i+1);
+  
+  const selected=new Set(ids);
+  const {ranges,traces,render,legend}=Temperature;
+  let run, index, series, plot, table="bundle", start=0;
+
+  // The SVG receives pointer focus for orbit shortcuts. Only keyboard
+  // navigation should outline the drawing, whose outer edges are clipped.
+  const drawing=$("bundle-svg").parentElement;
+  document.addEventListener("keydown",()=>drawing.classList.add("keyboard"),true);
+  drawing.addEventListener("pointerdown",()=>drawing.classList.remove("keyboard"),true);
+
+  const tabs=Array.from($("run-tabs").children);
+  function showTab(tab) {
+    for (const button of tabs) {
+      const active=button===tab;
+      button.setAttribute("aria-selected",String(active));
+      button.tabIndex=active ? 0 : -1;
+      $(button.getAttribute("aria-controls")).hidden=!active;
+    }
+    $("filter").open=false;
+    if (tab===$("setup-tab")) draw();
+    else if (table!=="settings") highlight();
+  }
+  for (const tab of tabs) {
+    tab.onclick=()=>showTab(tab);
+    tab.onkeydown=e=>{
+      const next={ArrowLeft:1-tabs.indexOf(tab), ArrowRight:1-tabs.indexOf(tab), Home:0, End:1}[e.key];
+      if (next===undefined) return;
+      e.preventDefault();
+      tabs[next].focus();
+      showTab(tabs[next]);
+    };
+  }
+
+  function note(key,message) {
+    $(key).textContent=message;
+    $(key).hidden=!message;
+  }
+  function changed() {
+    const flow=$("flow").valueAsNumber;
+    const duration=$("duration").valueAsNumber;
+    const valid=Number.isFinite(flow) && flow>=0;
+    const fluid=valid ? Thermal.coolant(flow) : null;
+    $("coolant").value=valid && [0,1.31,2.56].includes(flow) ? String(flow) : "custom";
+    note("flow-note",!valid ? "" : flow===0 ? "Ideal dry heating from 25 °C. No coolant exchange." :
+      fluid.name.startsWith("Custom") ? fluid.name+(fluid.outside ?
+        " · Outside measured range. Using the nearest reference for h and the initial wall." : "") : "");
+    note("invalid","");
+    if (!run) return;
+    const s=run.settings;
+    const matches=s.duration===duration && s.flow===flow && s.off.length===off.size && s.off.every(id=>off.has(id));
+    for (const label of root.querySelectorAll(".pending")) label.hidden=matches;
+  }
+  function pins() {
+    const a=Thermal.allocate(off);
+    $("count").textContent=a.activeCount;
+    $("per").textContent=a.activeCount ? (a.perPin/1000).toFixed(3) : "—";
+    const C=Thermal.constants;
+    note("warning",a.overLimit ? `Above the indicative ${(C.area*C.flux/1000).toFixed(2)} kW per pin. The simulation applies the full request. Hardware ratings are unverified.` :
+      a.activeCount===0 ? "All pins off. Delivered electrical power is 0 kW." : "");
+    window.stopZoom();
+    window.drawBundle(a);
+    changed();
+  }
+  const toggle=id=>{
+    id=Number(id);
+    if (!ids.includes(id)) return;
+    if (!off.delete(id)) off.add(id);
+    pins();
+  };
+  $("coolant").onchange=()=>{
+    $("flow").value=$("coolant").value;
+    changed();
+  };
+  $("duration").oninput=$("flow").oninput=changed;
+
+  function execute() {
+    try {
+      run=Thermal.simulate({off,flow:$("flow").valueAsNumber,duration:$("duration").valueAsNumber});
+    } catch (error) {
+      note("invalid",error.message);
+      return;
+    }
+    const s=run.settings;
+    index=run.samples.length-1;
+    $("time").max=index;
+    const caption=`${s.duration} s · ${s.name} · ${s.flow} kg/s · ${s.off.length ? "Pins off: "+ranges(s.off) : "All pins on"}`+
+      (s.outside?" · Outside measured range":"")+(s.overLimit?" · Above indicative limit":"");
+    for (const label of root.querySelectorAll(".snapshot")) label.textContent=caption;
+    if (!s.flow) $("plot-kind").value="wall";
+    for (const option of $("plot-kind").options) option.disabled=!s.flow && option.value!=="wall";
+    changed();
+    updateTable();
+    draw();
+  }
+  $("setup").onsubmit=e=>{e.preventDefault();execute();};
+  $("reset-inputs").onclick=()=>{
+    $("setup").reset();
+    $("plot-kind").value="wall";
+    $("history-pin").value="3";
+    off.clear();
+    ids.forEach(id=>selected.add(id));
+    table="bundle";
+    pins();
+    execute();
+  };
+
+  // View filters have no effect on the outage set or the exported CSV data.
+  for (const id of ids) {
+    $("history-pin").add(new Option("Pin "+id,id));
+    const label=document.createElement("label");
+    const box=document.createElement("input");
+    box.type="checkbox";
+    box.value=id;
+    box.setAttribute("aria-label","Plot pin "+id);
+    box.onchange=()=>{
+      if (box.checked) selected.add(id);
+      else if (selected.size>1) selected.delete(id);
+      draw();
+    };
+    label.append(box,String(id));
+    $("trace-ids").append(label);
+  }
+  $("history-pin").value="3";
+  function focusPins(group) {
+    selected.clear();
+    group.forEach(id=>selected.add(id));
+    $("filter").open=false;
+    draw();
+  }
+  $("all").onclick=()=>focusPins(ids);
+  $("only3").onclick=()=>focusPins([3]);
+  window.addEventListener("pin-enter",()=>{if(!active())return;
+    $("plot-kind").value="wall";
+    $("history-pin").value="3";
+    if (table==="rods") updateTable();
+    focusPins([3]);
+  });
+  $("plot-kind").onchange=draw;
+  function draw() {
+    if(!active() || !run)return;
+    const kind=$("plot-kind").value;
+    const pins=ids.filter(id=>selected.has(id));
+    $("filter").hidden=kind==="coolant";
+    $("filter-label").textContent=pins.length===19?"All pins":pins.length===1?"Pin "+pins[0]:pins.length+" pins";
+    for (const box of $("trace-ids").children) {
+      const input=box.firstChild;
+      input.checked=selected.has(+input.value);
+      input.disabled=input.checked && pins.length===1;
+    }
+    series=traces(run,pins,kind);
+    if ($("setup-page").hidden) return;
+    plot=render($("chart-svg"),run,series);
+    inspect(index,false);
+  }
+  new ResizeObserver(()=>{ if (run && $("chart-svg").clientWidth) draw(); }).observe($("plot-area"));
+  function inspect(i,scroll=true) {
+    index=i;
+    const r=run.samples[index];
+    $("time").value=index;
+    $("time").style.setProperty("--progress",100*index/(run.samples.length-1)+"%");
+    $("clock").textContent=(r.t===Number(r.t.toFixed(2))?r.t.toFixed(2):r.t)+" s";
+    $("time").setAttribute("aria-valuetext",$("clock").textContent);
+    $("legend").innerHTML=legend(series,r);
+    $("legend").classList.toggle("near-start",r.t<run.settings.duration/2);
+    if (!$("setup-page").hidden) plot.mark(r);
+    if (table!=="settings" && scroll) {
+      if (index<start || index>=start+pageSize) updateTable();
+      else highlight();
+    }
+  }
+  $("time").oninput=e=>inspect(e.target.valueAsNumber);
+  function seek(event) {
+    const t=plot.time(event.clientX);
+    const last=run.samples.length-1;
+    const nearest=Math.min(last-1,Math.round(t*10));
+    inspect(Math.abs(run.settings.duration-t)<Math.abs(run.samples[nearest].t-t) ? last : nearest);
+  }
+  $("chart-svg").onpointerdown=e=>{
+    $("chart-svg").setPointerCapture(e.pointerId);
+    seek(e);
+  };
+  $("chart-svg").onpointermove=e=>{if ($("chart-svg").hasPointerCapture(e.pointerId)) seek(e);};
+
+  const pageSize=200;
+  function highlight() {
+    const box=$("readings");
+    box.querySelector(".current")?.classList.remove("current");
+    const row=box.querySelector(`[data-index="${index}"]`);
+    if (!row) return;
+    row.classList.add("current");
+    const header=box.querySelector("thead").offsetHeight;
+    const y=row.offsetTop-box.scrollTop;
+    if (y<header || y+row.offsetHeight>box.clientHeight)
+      box.scrollTop=row.offsetTop-(box.clientHeight+header-row.offsetHeight)/2;
+  }
+  // Keep a visible selection in view as the pane shrinks, but don't pull
+  // someone reading a different part of the table back to the time cursor.
+  let previousHeight=0;
+  new ResizeObserver(([entry])=>{
+    const box=entry.target;
+    const height=box.clientHeight;
+    const row=box.querySelector(".current");
+    if (row && height && height<previousHeight) {
+      const bottom=row.offsetTop+row.offsetHeight-box.scrollTop;
+      if (bottom<=previousHeight+1 && bottom>height) box.scrollTop+=bottom-height;
+    }
+    previousHeight=height;
+  }).observe($("readings"));
+  function display(value,col) {
+    if (value==null) return "—";
+    if (table==="settings" || typeof value!=="number" || !col || Number.isInteger(value)) return value;
+    if (Math.abs(value)<.001) return value.toExponential(2);
+    return Number(value.toFixed(4));
+  }
+  function updateTable() {
+    const settings=table==="settings";
+    const box=$("readings");
+    const pin=+$("history-pin").value;
+    for (const b of $("tables").children) b.setAttribute("aria-pressed",b.dataset.table===table);
+    $("history-pin").hidden=table!=="rods";
+    $("csv").querySelector("span").textContent=({bundle:"Bundle",rods:"All pins",settings:"Settings"})[table]+" CSV";
+    const head=RunData.columns[table].map(c=>"<th>"+c[1]+"</th>").join("");
+    start=Math.floor(index/pageSize)*pageSize;
+    const end=Math.min(start+pageSize,run.samples.length);
+    const rows=Array.from(RunData.rows(table,run,start,end,pin),(row,j)=>{
+      const key=settings?"":`data-index="${start+j}"`;
+      return `<tr ${key}>${row.map((v,k)=>`<td>${display(v,k)}</td>`).join("")}</tr>`;
+    });
+    box.dataset.kind=table;
+    box.innerHTML=`<table><thead><tr>${head}</tr></thead><tbody>${rows.join("")}</tbody></table>`;
+    box.scrollTop=0;
+    if (!settings) highlight();
+    $("pages").hidden=settings || run.samples.length<=pageSize;
+    $("earlier").disabled=!start;
+    $("later").disabled=end===run.samples.length;
+    $("page-info").textContent=`Samples ${start+1}–${end} of ${run.samples.length}`;
+  }
+  $("earlier").onclick=()=>inspect(start-1);
+  $("later").onclick=()=>inspect(start+pageSize);
+  $("tables").onclick=e=>{
+    if (!e.target.dataset.table) return;
+    table=e.target.dataset.table;
+    $("readings").scrollLeft=0;
+    updateTable();
+  };
+  $("readings").onclick=e=>{
+    const row=e.target.closest("[data-index]");
+    if (row) inspect(+row.dataset.index);
+  };
+  $("history-pin").onchange=updateTable;
+
+  function figure() {
+    const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
+    svg.setAttribute("width",960);
+    svg.setAttribute("height",560);
+    render(svg,run,series,true);
+    return svg;
+  }
+  $("csv").onclick=()=>RunData.csv(table,run);
+
+  $("svg-save").onclick=()=>RunData.svg("temperature",figure());
+  window.addEventListener("beforeprint",()=>active() && $("print-figure").replaceChildren(figure()));
+  $("print").onclick=()=>window.print();
+
+ return {toggle,pause(){ $('filter').open=false },exportDrawing:RunData.drawing,
+  enter(){pins();showTab($('setup-tab'));execute()}}
+}
+function coupledPanel($,root,active){
+"use strict";
+  
+  const {N,PINS,CH,wall,liquid}=Engine;
+  const orange="#e74a12",gray="#505159",blue="#62778d",navy="#183e5c";   // the plot colours of temperature.js
+  
+  let run=null,index=0,plot=null,series=[],picked=null,slice=11,table="loop",job=0,playing=0;
+
+  // Tabs
+  const tabs=[...$("run-tabs").children];
+  function show(tab){
+    for(const b of tabs){
+      const on=b===tab;
+      b.setAttribute("aria-selected",String(on));b.tabIndex=on?0:-1;
+      $(b.getAttribute("aria-controls")).hidden=!on;
+    }
+    refresh();
+  }
+  tabs.forEach((tab,i)=>{
+    tab.onclick=()=>show(tab);
+    tab.onkeydown=e=>{
+      const to={ArrowLeft:i-1,ArrowRight:i+1,Home:0,End:tabs.length-1}[e.key];
+      if(to===undefined)return;
+      e.preventDefault();
+      const next=tabs[(to+tabs.length)%tabs.length];next.focus();show(next);
+    };
+  });
+  const open=id=>!$(id).hidden;
+  function refresh(){if(!active())return;
+    if(run && open("setup-page"))draw();
+    if(run && open("data"))tables();
+    if(open("studies"))study();
+    if(open("accuracy"))accuracy();
+  }
+
+  // Inputs
+  const inputs=()=>({off:[...off].sort((a,b)=>a-b),fail:$("fail").valueAsNumber,gas:$("gas").value==="on",end:$("end").valueAsNumber,
+    hold:$("power").value==="hold",realistic:$("response").value==="realistic",limit:+$("limit").value});
+  function drawPins(){
+    const n=PINS-off.size;
+    $("count").textContent=n;
+    window.drawBundle({activeCount:n,powersKW:Array.from({length:PINS},(_,i)=>off.has(i+1)?0:30/n)});
+  }
+  function changed(){
+    $("response").disabled=$("power").value==="fixed";
+    const same=run && JSON.stringify(inputs())===JSON.stringify(run.options);
+    root.querySelector(".pending").hidden=!run || same;
+    $("invalid").hidden=true;
+  }
+  const toggle=id=>{id=+id;if(!off.delete(id))off.add(id);drawPins();changed()};
+  $("setup").oninput=changed;
+  $("setup").onsubmit=e=>{e.preventDefault();execute()};
+  $("reset-inputs").onclick=()=>{$("setup").reset();off.clear();[8,9,10,11,12].forEach(id=>off.add(id));drawPins();execute()};
+
+  async function execute(){
+    const options=inputs(),mine=++job,label=$("run").querySelector("span");
+    const bad=!Number.isInteger(options.fail) || Math.abs(options.fail)>900 ? "Failure time must be a whole number from −900 to 900 s." :
+      !Number.isInteger(options.end) || options.end<10 || options.end>4000 ? "Run until 10 to 4,000 s." :
+      options.off.length && options.end<=options.fail ? "Run past the failure time." : "";
+    $("invalid").textContent=bad;$("invalid").hidden=!bad;
+    if(bad)return;
+    stop();
+    $("run").disabled=true;
+    try{
+      const result=await Engine.run(options,t=>label.textContent=Math.round(100*t)+"%",()=>mine!==job);
+      if(!result || mine!==job)return;
+      run=result;
+      let lo=Infinity,hi=-Infinity,top=run.frames[0];
+      for(const f of run.frames){for(const T of f.T){if(T<lo)lo=T;if(T>hi)hi=T}if(f.peak>top.peak)top=f}
+      for(const f of run.frames)lo=Math.min(lo,f.cold);
+      run.range=[lo,hi];run.top=top;
+      $("peak").textContent=top.peak.toFixed(0);
+      $("peak").title=`Pin ${top.pin}, slice ${top.slice}, ${top.t} s`;
+      $("time").max=run.frames.length-1;
+      changed();refresh();seek(run.frames.indexOf(top));if(active())enableViews();
+    }catch(error){$("invalid").textContent=error.message;$("invalid").hidden=false}
+    finally{if(mine===job){$("run").disabled=false;label.textContent="Run"}}
+  }
+
+  // Time
+  function seek(i){
+    index=Math.max(0,Math.min(run.frames.length-1,i));
+    const f=run.frames[index];
+    $("time").value=index;
+    $("time").style.setProperty("--progress",100*index/(run.frames.length-1)+"%");
+    $("clock").textContent=f.t+" s";
+    $("time").setAttribute("aria-valuetext",f.t+" seconds");
+    const readings={"TP101":f.feed,"TP102":f.outlet,"Riser":f.hot,"TP105":f.top,"TP106":f.h2,"TP107":f.cold};
+    const gone=f.t>=run.options.fail ? run.options.off : [];
+    if(active()) window.setFrame({frame:f,range:run.range,off:gone,loop:{...f,range:run.range,readings}});
+    if(active() && open("setup-page"))mark();
+    if(open("data"))table==="loop" ? highlight() : tables();
+  }
+  $("time").oninput=e=>{stop();seek(e.target.valueAsNumber)};
+  function stop(){
+    cancelAnimationFrame(playing);playing=0;
+    $("play-time").setAttribute("aria-pressed","false");$("play-time").title="Play";
+    $("play-time").setAttribute("aria-label","Play");$("play-time").querySelector("use").setAttribute("href","#play");
+  }
+  $("play-time").onclick=()=>{
+    if(playing){stop();return}
+    if(!run)return;
+    if(index===run.frames.length-1)seek(0);
+    $("play-time").setAttribute("aria-pressed","true");$("play-time").title="Pause";
+    $("play-time").setAttribute("aria-label","Pause");$("play-time").querySelector("use").setAttribute("href","#pause");
+    let last=performance.now();
+    const tick=now=>{
+      if(now-last>=50){last=now;if(index===run.frames.length-1){stop();return}seek(index+1)}
+      playing=requestAnimationFrame(tick);
+    };
+    playing=requestAnimationFrame(tick);
+  };
+
+  // Plot
+  const kinds={
+    walls:()=>["Temperature (°C)",[["Hottest wall",orange,"",f=>f.peak],["Outlet",navy,"10 3 2 3",f=>f.outlet],["Inlet",blue,"2 4",f=>f.inlet]]],
+    loop:()=>["Temperature (°C)",[["Outlet",orange,"",f=>f.outlet],["Riser",gray,"7 4",f=>f.hot],["Exchanger exit",navy,"10 3 2 3",f=>f.h2],["Return",blue,"2 4",f=>f.cold]]],
+    picked:()=>{
+      const p=picked||{channel:2},k=slice;
+      const beside=p.pin ? Slices.channels.filter(c=>c.pins.includes(p.pin)).map(c=>c.id) : [];
+      return ["Temperature (°C)",p.pin
+        ? [[`Pin ${p.pin}, slice ${k+1}`,orange,"",f=>wall(f,p.pin,k)],["Hottest channel beside it",gray,"7 4",f=>Math.max(...beside.map(c=>liquid(f,c,k)))]]
+        : [[`S${p.channel}, slice ${k+1}`,orange,"",f=>liquid(f,p.channel,k)],["Outlet",navy,"10 3 2 3",f=>f.outlet]]];
+    },
+    flow:()=>["Flow (kg/s)",[["Metal flow",orange,"",f=>f.flow]]],
+    power:()=>["Power (kW)",[["Electrical",orange,"",f=>f.power],["To water",navy,"10 3 2 3",f=>f.water]]],
+  };
+  const digits=()=>$("plot-kind").value==="flow"?2:1;
+  function chart(svg,size){
+    const [y,rows]=kinds[$("plot-kind").value]();
+    series=rows.map(([label,color,dash,get])=>({label,color,dash,get,points:run.frames.map(f=>[f.t,get(f)])}));
+    const first=run.frames[0].t,last=run.frames[run.frames.length-1].t;
+    return Plot.draw(svg,{series,x:"Time after gas stop (s)",y,xRange:$("plot-range").value==="early" ? [Math.max(first,-20),Math.min(300,last)] : [first,last]},size);
+  }
+  function draw(){if(!active() || !run)return;
+    $("plot-title").textContent={flow:"Flow",power:"Power"}[$("plot-kind").value] || "Temperature";
+    plot=chart($("chart-svg"));mark();
+  }
+  function mark(){
+    if(!plot)return;
+    const f=run.frames[index],values=series.map(s=>s.get(f));
+    plot.mark(f.t,values);
+    $("legend").innerHTML=Plot.legend(series,values.map(v=>v.toFixed(digits())));
+  }
+  $("plot-kind").onchange=$("plot-range").onchange=draw;
+  const pointer=e=>{stop();const t=plot.value(e.clientX);let best=0;run.frames.forEach((f,i)=>{if(Math.abs(f.t-t)<Math.abs(run.frames[best].t-t))best=i});seek(best)};
+  $("chart-svg").onpointerdown=e=>{if(!plot)return;$("chart-svg").setPointerCapture(e.pointerId);pointer(e)};
+  $("chart-svg").onpointermove=e=>{if($("chart-svg").hasPointerCapture(e.pointerId))pointer(e)};
+  new ResizeObserver(refresh).observe($("run-folder"));
+  window.addEventListener("stage-pick",({detail})=>{
+    if(!active())return; picked=detail.picked;slice=detail.slice;
+    if(picked)$("plot-kind").value="picked";
+    if(run && open("setup-page"))draw();
+  });
+
+  // Tables
+  // One number of decimals per column, so digits line up.
+  const html=(head,rows,attr=()=>"")=>{
+    const places=head.map((h,c)=>rows.every(r=>typeof r[c]!=="number" || Number.isInteger(r[c])) ? 0 : h.includes("kg/s") ? 2 : 1);
+    const cell=(v,c)=>typeof v==="number" ? v.toFixed(places[c]) : v ?? "–";
+    return `<table><thead><tr>${head.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map((r,i)=>`<tr ${attr(i)}>${r.map((v,c)=>`<td>${cell(v,c)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+  };
+  const heights=Array.from({length:N},(_,k)=>`${(k+1)*50} mm`);
+  const sets={
+    loop:()=>[["Time (s)","Flow (kg/s)","Inlet (°C)","Outlet (°C)","Riser (°C)","Exchanger exit (°C)","Power (kW)","Voltage (V)","Current (A)","To water (kW)","Hottest wall (°C)","Pin","Slice"],
+      run.frames.map(f=>[f.t,f.flow,f.inlet,f.outlet,f.hot,f.h2,f.power,f.V,f.amps,f.water,f.peak,f.pin,f.slice])],
+    pins:()=>[["Pin (°C)",...heights],Array.from({length:PINS},(_,i)=>["Pin "+(i+1),...heights.map((_,k)=>wall(run.frames[index],i+1,k))])],
+    channels:()=>[["Channel (°C)",...heights],Array.from({length:CH},(_,i)=>["S"+(i+1),...heights.map((_,k)=>liquid(run.frames[index],i+1,k))])],
+    settings:()=>{
+      const o=run.options,M=NACIE.model;
+      return [["Setting","Value","Basis"],[
+        ["Pins off",o.off.join(", ")||"None","Input"],["Pins fail",o.off.length?o.fail+" s":"–","Input"],["Gas lift",o.gas?"Stays on":"Stops at 0 s","Input"],
+        ["Power",o.hold?"Hold 30 kW":"Fixed 30.52 V","Input"],["Response",o.realistic?"Up to +10% per min":"Instant","Maker's recommendation"],["Wall limit",o.limit?o.limit+" °C":"None","Input"],
+        ["Pin heat capacity",M.capacity+" J/K","Calculated from the pin layers"],["Conduction between channels",M.conduction+" W/(m K)","Fitted to ADP10 and ADP06"],
+        ["Wire push","6.5% of upward speed","Fitted to ADP10 and ADP06"],["Gas-lift fade",M.gasDecay+" s","Fitted to ADP10 and ADP06"],
+        ["Loop metal","1,510 kg","INL model dimensions"],["Hot-leg loss",M.loss+" W/K","Assumed"],["Pins","Identical","Assumed"],["Largest energy error",run.residual.toExponential(1)+" W","Checked every step"]]];
+    }};
+  function tables(){
+    for(const b of $("tables").children)b.setAttribute("aria-pressed",String(b.dataset.table===table));
+    const [head,rows]=sets[table](),box=$("readings"),{scrollTop,scrollLeft}=box;
+    $("table-note").textContent=table==="pins" || table==="channels" ? `At ${run.frames[index].t} s, top of each slice` : "";
+    box.classList.toggle("text",table==="settings");
+    box.innerHTML=html(head,rows,i=>table==="loop"?`data-index="${i}"`:"");
+    box.scrollTop=scrollTop;box.scrollLeft=scrollLeft;
+    if(table==="loop")highlight();
+  }
+  function highlight(){
+    const box=$("readings");
+    box.querySelector(".current")?.classList.remove("current");
+    const row=box.querySelector(`[data-index="${index}"]`);
+    if(!row)return;
+    row.classList.add("current");
+    const y=row.offsetTop-box.scrollTop;
+    if(y<40 || y+row.offsetHeight>box.clientHeight)box.scrollTop=row.offsetTop-box.clientHeight/2;
+  }
+  $("tables").onclick=e=>{if(e.target.dataset.table && run){table=e.target.dataset.table;$("readings").scrollTop=0;tables()}};
+  $("readings").onclick=e=>{const row=e.target.closest("[data-index]");if(row){stop();seek(+row.dataset.index)}};
+  function save(name,type,body){
+    const a=document.createElement("a");
+    a.href=URL.createObjectURL(new Blob([body],{type}));a.download=name;a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  }
+  const csv=rows=>rows.map(r=>r.map(v=>/[",\n]/.test(v)?`"${String(v).replaceAll('"','""')}"`:v).join(",")).join("\r\n");
+  $("csv").onclick=()=>{if(!run)return;const [head,rows]=sets[table]();save(`nacie-${table}.csv`,"text/csv","\ufeff"+csv([head,...rows]))};
+  $("svg-save").onclick=()=>{
+    if(!run)return;
+    const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
+    chart(svg,[960,560]);svg.setAttribute("xmlns","http://www.w3.org/2000/svg");
+    save("nacie-plot.svg","image/svg+xml",svg.outerHTML);draw();
+  };
+  const exportDrawing=()=>{
+    const svg=(document.body.classList.contains("single")?$("pin-rod"):$("bundle-svg")).cloneNode(true);
+    svg.setAttribute("xmlns","http://www.w3.org/2000/svg");save("nacie-drawing.svg","image/svg+xml",svg.outerHTML);
+  };
+
+  // Saved studies
+  const S=NACIE.studies,peakOf=r=>r.peak_C===""?null:r.peak_C;
+  const by=(rows,test,x,y=peakOf)=>rows.filter(test).map(r=>[x(r),y(r)]).filter(p=>p[1]!=null).sort((a,b)=>a[0]-b[0]);
+  const studies={
+    sweep:["Failure sweep",()=>[{label:"Hold 30 kW",color:orange,dash:"",dots:true,points:by(S.sweep,r=>r.mode==="compensated",r=>r.failed)},{label:"Fixed voltage",color:gray,dash:"7 4",dots:true,points:by(S.sweep,r=>r.mode==="fixed",r=>r.failed)}],
+      ["Failed pins","Power","Peak (°C)","At (s)","Pin","Lowest flow (kg/s)","Final power (kW)"],()=>S.sweep.map(r=>[r.failed,r.mode==="fixed"?"Fixed voltage":"Hold 30 kW",peakOf(r)??"Out of range",r.peak_s,r.pin,r.min_flow_kg_s,r.final_kW]),"Failed pins"],
+    hotspot:["500 °C wall limit",()=>[{label:"Peak wall, limited",color:orange,dash:"",dots:true,points:by(S.hotspot,r=>r.limit_C===500 && r.pattern==="outer" && r.steps_s===20 && r.conduction===1,r=>r.failed)},{label:"No limit",color:gray,dash:"7 4",dots:true,points:by(S.sweep,r=>r.mode==="compensated",r=>r.failed)}],
+      ["Failed pins","Limit (°C)","Order","Peak (°C)","Mean power (kW)","Final power (kW)"],()=>S.hotspot.map(r=>[r.failed,r.limit_C||"None",r.pattern==="outer"?"Outer first":"Centre first",peakOf(r)??"Out of range",r.mean_kW,r.final_kW]),"Failed pins"],
+    delay:["Command delay",()=>[5,12,18].map((f,i)=>({label:f+" failed",color:[blue,gray,orange][i],dash:["2 4","7 4",""][i],dots:true,points:by(S.delay,r=>r.failed===f,r=>r.delay_s)})),
+      ["Failed pins","Delay (s)","Peak (°C)","Above 500 °C (s)","Mean power (kW)"],()=>S.delay.map(r=>[r.failed,r.delay_s,r.peak_C,r.above500_s,r.mean_kW]),"Delay (s)"],
+    mpc:["Predictive control, 2 s delay",()=>{const own=r=>r.true_conduction===1 && r.assumed_conduction===1;return [
+      {label:"Predictive",color:orange,dash:"",points:by(S.mpc,r=>own(r) && r.mode==="mpc",r=>r.failed)},{label:"Feedback",color:gray,dash:"7 4",points:by(S.mpc,r=>own(r) && r.mode==="thermal",r=>r.failed)},
+      {label:"Wrong model",color:navy,line:false,dots:true,points:by(S.mpc,r=>r.assumed_conduction!==1 && r.mode==="mpc",r=>r.failed)},{label:"Wrong model, corrected",color:navy,line:false,dots:true,hollow:true,points:by(S.mpc,r=>r.mode==="mpc_corrected",r=>r.failed)}]},
+      ["Failed pins","Control","Assumed conduction","Peak (°C)","Above 500 °C (s)","Mean power (kW)"],()=>S.mpc.map(r=>[r.failed,{mpc:"Predictive",thermal:"Feedback",mpc_corrected:"Predictive, corrected"}[r.mode],r.assumed_conduction+" ×",peakOf(r)??"Out of range",r.above500_s,r.mean_kW]),"Failed pins"],
+  };
+  for(const [key,[name]] of Object.entries(studies))if(S[key].length)$("study").add(new Option(name,key));
+  function study(){
+    const key=$("study").value;
+    if(!key)return;
+    const [,make,head,rows,x]=studies[key],list=make().filter(s=>s.points.length);
+    Plot.draw($("study-svg"),{series:list,x,y:"Peak wall (°C)",whole:key!=="delay"});
+    $("study-legend").innerHTML=Plot.legend(list);
+    $("study-table").innerHTML=html(head,rows().sort((a,b)=>a[0]-b[0]));
+  }
+  $("study").onchange=study;
+  $("study-csv").onclick=()=>{const [name,,head,rows]=studies[$("study").value];save(name.toLowerCase().replace(/[^a-z0-9]+/g,"-")+".csv","text/csv","\ufeff"+csv([head,...rows()]))};
+
+  // Model against measurement
+  function accuracy(){
+    const test=$("test").value,state=$("state").value,rows=NACIE.check.filter(r=>r.test===test && r.state===state);
+    const name=r=>`TC ${r.tc}, ${r.kind==="wall"?"pin "+r.pin:r.faces}: ${r.channels_C} against ${r.measured_C} °C`;
+    const set=kind=>rows.filter(r=>r.kind===kind).map(r=>[r.measured_C,r.channels_C,name(r)]);
+    const list=[{label:"Wall",color:orange,line:false,dots:true,points:set("wall")},{label:"Coolant",color:gray,line:false,dots:true,hollow:true,points:set("coolant")}];
+    Plot.draw($("accuracy-svg"),{series:list,x:"Measured (°C)",y:"Model (°C)",equal:true});
+    $("accuracy-legend").innerHTML=Plot.legend(list);
+    const stats=[];
+    let now=0;
+    for(const t of ["ADP10","ADP06","ADP07"])for(const [s,label] of [["on","gas on"],["peak","peak"],["off","gas off"]]){
+      const d=NACIE.check.filter(r=>r.test===t && r.state===s).map(r=>r.channels_C-r.measured_C);
+      if(t===test && s===state)now=stats.length;
+      stats.push([`${t}, ${label}${t==="ADP07"?", blind":""}`,d.length,Math.sqrt(d.reduce((a,b)=>a+b*b,0)/d.length),d.reduce((a,b)=>a+Math.abs(b),0)/d.length,Math.max(...d.map(Math.abs))]);
+    }
+    $("accuracy-table").innerHTML=html(["Test","Sensors","RMS (°C)","Mean error (°C)","Largest (°C)"],stats,i=>i===now?'class="current"':"");
+  }
+  $("test").onchange=$("state").onchange=accuracy;
+
+
+ function enableViews(){
+  for(const z of [3,4,5])document.querySelector('[data-zoom="'+z+'"]').disabled=!run
+ }
+ function sync(){
+  const same=run && JSON.stringify(inputs())===JSON.stringify(run.options)
+  if(!same)execute()
+  else {refresh();seek(index)}
+ }
+ execute()
+ return {toggle,exportDrawing,pause:stop,enter(){
+  picked=null;slice=11
+  drawPins();enableViews()
+  show($('setup-tab'))
+  sync()
+ }}
+}
+const panels={2:createPanel(2),3:createPanel(3)}
+const rail=document.querySelector('.zoom-rail')
+document.querySelector('.view-footer').prepend(rail)
+window.togglePin=id=>phase<2?basicToggle(id):panels[phase].toggle(id)
+$('drawing-save').onclick=()=>{if(phase>=2)panels[phase].exportDrawing()}
+$('wide').onclick=()=>{
+ const on=$('viewport').classList.toggle('full')
+ $('wide').setAttribute('aria-pressed',on)
+ $('wide').title=on?'Exit full screen':'Expand bundle view'
+ $('wide').querySelector('use').setAttribute('href',on?'#close':'#expand')
+}
+document.addEventListener('keydown',e=>{
+ if(e.key!=='Escape'||document.querySelector('dialog[open]'))return
+ if($('viewport').classList.contains('full'))$('wide').click()
+ else if($('run-folder')?.classList.contains('maximized'))$('data-wide').click()
+ else if($('filter')?.open)$('filter').open=false
+ else if(!$('annotations').hidden)$('close-guide').click()
+})
+document.addEventListener('click',e=>{if($('filter')&&!e.target.closest('#filter'))$('filter').open=false})
+
+function switchPhase(p){
+ stop()
+ if(phase>=2)panels[phase].unmount()
+ phase=p
+ document.body.dataset.phase=p
+ $('bundle-svg').toggleAttribute('data-direct-pin',p!==3)
+ phases.forEach((b,i)=>b.setAttribute('aria-pressed',i===p))
+ $('config').hidden=$('side').hidden=p>=2
+ $('thermal').hidden=p!==1;$('capacity').disabled=p!==1
+ $('desk').scrollTop=0
+ if(previous!==undefined)window.resetDrawing()
+ window.setFrame(null)
+ if(p<2){showData(false);refresh()}
+ else {panels[p].mount();panels[p].enter()}
+}
+// Crossfade only the changing panels. The assembly remains a live, fixed surface.
+let switching=null, requestId=0
+function selectPhase(p){
+ if(phase<2&&p!==phase&&!$('config').reportValidity())return
+ const token=++requestId
+ switching?.skipTransition()
+ if(p===phase)return
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches){switchPhase(p);return}
+ if(document.startViewTransition){
+  const change=document.startViewTransition(()=>{if(token===requestId)switchPhase(p)})
+  switching=change
+  change.ready.catch(()=>{})
+  change.finished.finally(()=>{if(switching===change)switching=null})
+ }else{
+  switchPhase(p)
+  for(const el of [p<2?$('side'):$('workspace'),p<2?$('config'):$('setup')]){
+   el.animate([{opacity:.72},{opacity:1}],{duration:150,easing:'ease-out'})
+  }
+ }
+}
+phases.forEach((b,p)=>b.onclick=()=>selectPhase(p))
+switchPhase(0)
+})
+</script></body></html>

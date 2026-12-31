@@ -1,6 +1,6 @@
 # 19-Pin Heater Failure Simulation
 
-Reduced-order models of the NACIE-UP heater bundle: 19 pins, 54 coolant channels, the lead-bismuth loop, failure sweeps, control studies and a dashboard. Read [START_HERE.md](START_HERE.md) first.
+Reduced-order models of the NACIE-UP heater bundle: 19 pins, 54 coolant channels, the lead-bismuth loop, failure sweeps, control studies and a dashboard. Open the [four-phase workbench](dashboard/workbench.html) for presentations or see [START_HERE.md](START_HERE.md) for the project map.
 
 Use Python 3.11.9 (`.python-version`). On Windows:
 

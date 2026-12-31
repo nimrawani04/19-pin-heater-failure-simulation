@@ -9,10 +9,10 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def main():
     tests = ROOT / "tests"
-    for script in sorted(tests.glob("*.test.js")):
+    for script in sorted(tests.rglob("*.test.js")):
         subprocess.run(["node", script], cwd=ROOT, check=True)
 
-    for script in [ROOT / "research" / "benchmark_checks.py", *sorted(tests.glob("*.test.py"))]:
+    for script in [ROOT / "research" / "benchmark_checks.py", *sorted(tests.rglob("*.test.py"))]:
         subprocess.run([sys.executable, "-B", "-X", "utf8", script], cwd=ROOT, check=True)
 
 

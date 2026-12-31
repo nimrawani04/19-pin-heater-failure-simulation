@@ -1,0 +1,11 @@
+case_id,failed_ids_space_separated,V,duty_pct,duration_s,mode,delay_s,predicted_final_kW,predicted_unmet_kJ,predicted_status,observed_final_kW,observed_unmet_kJ,observed_final_duty_pct,observed_spare_kW,observed_all_on_A,raw_filename,revision,verdict,notes
+A0,,240,78.94736842105263,10,Hold 30 kW,2,30,0,baseline,,,,,,,,,
+A1,8,240,78.94736842105263,10,Manual,,28.421052632,9.473684211,fixed duty,,,,,,,,,
+A2,8,240,78.94736842105263,10,Hold 30 kW,2,30,3.157894737,recovered,,,,,,,,,
+A3,8,240,78.94736842105263,10,Hold 30 kW,0,30,0,instant,,,,,,,,,
+A4,1 2 3 4,240,78.94736842105263,10,Hold 30 kW,2,30,12.631578947,at capacity,,,,,,,,,
+A5,1 2 3 4 5,240,78.94736842105263,10,Hold 30 kW,2,28,23.789473684,saturated,,,,,,,,,
+A6,1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19,240,78.94736842105263,10,Hold 30 kW,2,0,180,no survivors,,,,,,,,,
+A7,8,240,78.94736842105263,10,Hold 30 kW,6,30,9.473684211,endpoint only,,,,,,,,,
+A8,8,240,78.94736842105263,10,Hold 30 kW,7,28.421052632,9.473684211,outside run,,,,,,,,,
+A9,1,240,78.94736842105263,10,Hold 30 kW,2,30,3.157894737,recovered,,,,,,,,,

@@ -1,0 +1,137 @@
+﻿Classification,Path at 960a204,Local path
+Content match,ChannelLoop54.mo,modelica/loop/ChannelLoop54.mo
+Content match,Coupled19.mo,modelica/coupled/Coupled19.mo
+Content match,Coupled19.png,modelica/coupled/Coupled19.png
+Content match,Coupled19_res.arrow,modelica/coupled/Coupled19_res.arrow
+Content match,FullLoop19.mo,modelica/loop/FullLoop19.mo
+Content match,Heater19.mo,modelica/electrical/Heater19.mo
+Content match,Heater19.png,modelica/electrical/Heater19.png
+Content match,Heater19_res.arrow,modelica/electrical/Heater19_res.arrow
+Content match,Heater19_timeseries.csv,modelica/electrical/Heater19_timeseries.csv
+Content match,Hotspot_study.zip,archives/Hotspot_study.zip
+Content match,MPC_study.zip,archives/MPC_study.zip
+Content match,NACIE19.mo,modelica/resistance/NACIE19.mo
+Content match,NACIE19.png,modelica/resistance/NACIE19.png
+Content match,NACIE19_3D.zip,archives/NACIE19_3D.zip
+Content match,NACIE19_Firefox.zip,archives/NACIE19_Firefox.zip
+Content match,NACIE19_cases.csv,modelica/resistance/NACIE19_cases.csv
+Content match,NACIE19_notes.md,modelica/resistance/NACIE19_notes.md
+Content match,NACIE19_res.arrow,modelica/resistance/NACIE19_res.arrow
+Content match,NACIE19_sensitivity.csv,modelica/resistance/NACIE19_sensitivity.csv
+Content match,NACIE19_timeseries.csv,modelica/resistance/NACIE19_timeseries.csv
+Content match,NACIE_Python.zip,archives/NACIE_Python.zip
+Content match,NACIE_coupled.zip,archives/NACIE_coupled.zip
+Content match,NACIE_failure_sweep.zip,archives/NACIE_failure_sweep.zip
+Content match,NACIE_temperature.zip,archives/NACIE_temperature.zip
+Content match,NACIEthermal.mo,modelica/thermal/NACIEthermal.mo
+Content match,NACIEthermal.png,modelica/thermal/NACIEthermal.png
+Content match,NACIEthermal_res.arrow,modelica/thermal/NACIEthermal_res.arrow
+Content match,OpenModelica.zip,archives/OpenModelica.zip
+Content match,OpenModelica_sources.zip,archives/OpenModelica_sources.zip
+Content match,PinField.mo,modelica/field/PinField.mo
+Content match,PinField.png,modelica/field/PinField.png
+Content match,PinField_readme.md,modelica/field/PinField_readme.md
+Content match,PinField_res.arrow,modelica/field/PinField_res.arrow
+Content match,PinMaps.html,modelica/field/PinMaps.html
+Modified,README.md,README.md
+Content match,RUN_MODELS.txt,modelica/RUN_MODELS.txt
+Modified,START_HERE.md,START_HERE.md
+Content match,build_field.py,modelica/field/build_field.py
+Content match,bundle.csv,modelica/field/bundle.csv
+Content match,cases.csv,modelica/electrical/cases.csv
+Same name - inspect,check_maps.py,modelica/field/check_maps.py
+Same name - inspect,check_python.py,tools/browser/check_python.py
+Same name - inspect,check_sweep.py,tools/browser/check_sweep.py
+Content match,coupled_all.png,modelica/coupled/coupled_all.png
+Content match,coupled_cases.csv,modelica/coupled/coupled_cases.csv
+Content match,coupled_first5.png,modelica/coupled/coupled_first5.png
+Content match,coupled_notes.md,modelica/coupled/coupled_notes.md
+Content match,coupled_plots.ps1,modelica/coupled/coupled_plots.ps1
+Content match,coupled_results.py,modelica/coupled/coupled_results.py
+Content match,coupled_trace.csv,modelica/coupled/coupled_trace.csv
+Content match,coupled_transient.png,modelica/coupled/coupled_transient.png
+Content match,dashboard/DESIGN.md,dashboard/docs/DESIGN.md
+Same name - inspect,dashboard/MODEL.md,dashboard/docs/MODEL.md
+Modified,dashboard/README.md,dashboard/README.md
+Content match,dashboard/TEST_PLAN.md,dashboard/docs/TEST_PLAN.md
+Modified,dashboard/index.html,dashboard/index.html
+Content match,dashboard/legacy/app.js,dashboard/legacy/workspace/app.js
+Content match,dashboard/legacy/charts.js,dashboard/legacy/workspace/charts.js
+Content match,dashboard/legacy/exports.js,dashboard/legacy/workspace/exports.js
+Content match,dashboard/legacy/heat_rod.py,dashboard/legacy/electrical/heat_rod.py
+Content match,dashboard/legacy/model.js,dashboard/legacy/workspace/model.js
+Content match,dashboard/legacy/pin-model.js,dashboard/legacy/electrical/pin-model.js
+Content match,dashboard/legacy/pin.js,dashboard/legacy/electrical/pin.js
+Content match,dashboard/legacy/workspace.css,dashboard/legacy/workspace/workspace.css
+Content match,dashboard/legacy/workspace.js,dashboard/legacy/workspace/workspace.js
+Content match,dashboard/outage.csv,dashboard/examples/outage.csv
+Modified,dashboard/research/DEVELOPMENT_PLAN.md,dashboard/research/DEVELOPMENT_PLAN.md
+Content match,dashboard/research/benchmark_inputs.csv,dashboard/research/data/benchmark_inputs.csv
+Content match,dashboard/research/comparisons.csv,dashboard/research/results/comparisons.csv
+Content match,dashboard/research/figure16.csv,dashboard/research/data/figure16.csv
+Content match,dashboard/research/pin3_profiles.csv,dashboard/research/data/pin3_profiles.csv
+Content match,dashboard/research/steady.csv,dashboard/research/data/steady.csv
+Modified,dashboard/research/study.py,dashboard/research/study.py
+Content match,dashboard/src/run-data.js,dashboard/src/cooling/run-data.js
+Content match,dashboard/src/run.css,dashboard/src/cooling/run.css
+Content match,dashboard/src/run.js,dashboard/src/cooling/run.js
+Content match,dashboard/src/temperature.js,dashboard/src/cooling/temperature.js
+Same name - inspect,dashboard/src/test/bundle.js,dashboard/src/coupled/bundle.js
+Content match,dashboard/src/test/data.js,dashboard/src/coupled/data.js
+Content match,dashboard/src/test/engine.js,dashboard/src/coupled/engine.js
+Content match,dashboard/src/test/flow.js,dashboard/src/coupled/flow.js
+Content match,dashboard/src/test/loop.js,dashboard/src/coupled/loop.js
+Content match,dashboard/src/test/panel.js,dashboard/src/coupled/panel.js
+Content match,dashboard/src/test/plot.js,dashboard/src/coupled/plot.js
+Content match,dashboard/src/test/slices.js,dashboard/src/coupled/slices.js
+Content match,dashboard/src/test/test.css,dashboard/src/coupled/coupled.css
+Content match,dashboard/src/thermal.js,dashboard/src/cooling/thermal.js
+Modified,dashboard/test.html,dashboard/test.html
+Modified,dashboard/tests/check.py,dashboard/tests/check.py
+Same name - inspect,dashboard/tests/engine.html,dashboard/tests/numerical/engine.html
+Same name - inspect,dashboard/tests/model.test.js,dashboard/tests/numerical/model.test.js
+Same name - inspect,dashboard/tests/pin.test.js,dashboard/tests/numerical/pin.test.js
+Same name - inspect,dashboard/tests/pin_viewer.test.py,dashboard/tests/browser/pin_viewer.test.py
+Same name - inspect,dashboard/tests/python_model.test.py,dashboard/tests/numerical/python_model.test.py
+Same name - inspect,dashboard/tests/run.test.py,dashboard/tests/browser/run.test.py
+Same name - inspect,dashboard/tests/thermal.test.js,dashboard/tests/numerical/thermal.test.js
+Same name - inspect,dashboard/tests/viewer.test.py,dashboard/tests/browser/viewer.test.py
+Same name - inspect,dashboard/tests/workspace.test.py,dashboard/tests/browser/workspace.test.py
+Content match,failure_comparison.png,modelica/thermal/failure_comparison.png
+Content match,field_arrow.py,modelica/field/field_arrow.py
+Content match,field_results.py,modelica/field/field_results.py
+Content match,field_screen.png,modelica/field/field_screen.png
+Same name - inspect,firefox_run.py,modelica/electrical/firefox_run.py
+Content match,graphs.pdf,modelica/electrical/graphs.pdf
+Content match,heater-study.zip,archives/heater-study.zip
+Content match,heater.html,modelica/electrical/heater.html
+Content match,layout.csv,modelica/field/layout.csv
+Content match,map1.png,modelica/field/map1.png
+Content match,map12.png,modelica/field/map12.png
+Content match,map5.png,modelica/field/map5.png
+Content match,map_template.html,modelica/field/map_template.html
+Modified,nacie_python/dashboard_data.py,nacie_python/dashboard_data.py
+Modified,nacie_python/write_modelica54.py,nacie_python/write_modelica54.py
+Content match,pins.csv,modelica/field/pins.csv
+Content match,print_graphs.py,modelica/electrical/print_graphs.py
+Modified,requirements.txt,requirements.txt
+Same name - inspect,run_coupled.py,modelica/coupled/run_coupled.py
+Same name - inspect,run_field.py,modelica/field/run_field.py
+Same name - inspect,run_nacie.py,modelica/resistance/run_nacie.py
+Same name - inspect,run_thermal.py,modelica/thermal/run_thermal.py
+Content match,simulate.py,modelica/electrical/simulate.py
+Content match,study.md,modelica/electrical/study.md
+Content match,temperature_comparison.png,modelica/thermal/temperature_comparison.png
+Same name - inspect,test_control.py,tools/browser/test_control.py
+Same name - inspect,test_fullmo.py,modelica/loop/test_fullmo.py
+Content match,thermal_cases.csv,modelica/thermal/thermal_cases.csv
+Content match,thermal_notes.md,modelica/thermal/thermal_notes.md
+Content match,thermal_plots.ps1,modelica/thermal/thermal_plots.ps1
+Content match,thermal_results.py,modelica/thermal/thermal_results.py
+Content match,thermal_trace.csv,modelica/thermal/thermal_trace.csv
+Content match,verify_nacie.py,modelica/resistance/verify_nacie.py
+Unpaired addition,,dashboard/tests/browser/workbench.test.py
+Unpaired addition,,dashboard/workbench.html
+Unpaired addition,,documentation/19_heater_power_compensation.pdf
+Unpaired addition,,documentation/PHASED_DASHBOARD.md
+Unpaired addition,,modelica/README.md
